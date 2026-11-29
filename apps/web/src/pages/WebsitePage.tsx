@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
 import Gallery3D from "../components/site/motion/Gallery3D";
@@ -11,6 +11,28 @@ type Service = any;
 
 export default function WebsitePage() {
   const { slug = "" } = useParams();
+    const location = useLocation();
+
+  // Quando clicas em Sobre / Galeria / Contactos, desce até à secção
+  useEffect(() => {
+    const parte = location.pathname.split("/").pop() || "";
+    const mapa: any = {
+      inicio: "inicio",
+      sobre: "sobre",
+      galeria: "galeria",
+      eventos: "eventos",
+      blog: "galeria",
+      contactos: "contactos",
+    };
+    const id = mapa[parte];
+    if (id) {
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }, 400);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [location.pathname]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [content, setContent] = useState<SiteContent>({});
   const [products, setProducts] = useState<Product[]>([]);

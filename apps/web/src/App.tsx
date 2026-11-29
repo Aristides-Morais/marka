@@ -9,12 +9,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* SITE DO RESTAURANTE - tudo dentro do GlobalSiteLayout, só 1 menu */}
         <Route element={<GlobalSiteLayout />}>
           <Route path="/:slug" element={<WebsitePage />} />
           <Route path="/:slug/cardapio" element={<MenuPage />} />
           <Route path="/:slug/reservas" element={<ClientPage />} />
           <Route path="/:slug/takeaway" element={<TakeawayPage />} />
+
+          {/* ESTAS É QUE FALTAVAM - por isso clicavas e não acontecia nada */}
           <Route path="/:slug/inicio" element={<WebsitePage />} />
           <Route path="/:slug/sobre" element={<WebsitePage />} />
           <Route path="/:slug/galeria" element={<WebsitePage />} />
