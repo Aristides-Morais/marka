@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
 import Gallery3D from "../components/site/motion/Gallery3D";
+import SiteHeader from "../components/site/SiteHeader";
+import FloatingActions from "../components/site/FloatingActions";
 import { detectSector, mergeWithDefaults, type SiteContent } from "../lib/siteContent";
 
 type Business = any;
@@ -11,35 +13,12 @@ type Service = any;
 
 export default function WebsitePage() {
   const { slug = "" } = useParams();
-  const location = useLocation();
   const [business, setBusiness] = useState<Business | null>(null);
   const [content, setContent] = useState<SiteContent>({});
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [experience, setExperience] = useState<string>("classic");
-
-  // CORRIGIDO: espera o loading acabar, senão a secção ainda não existe e o scroll falha
-  useEffect(() => {
-    if (loading) return;
-    const parte = location.pathname.split("/").pop() || "";
-    const mapa: any = {
-      inicio: "inicio",
-      sobre: "sobre",
-      galeria: "galeria",
-      eventos: "eventos",
-      blog: "blog",
-      contactos: "contactos",
-    };
-    const id = mapa[parte];
-    if (id) {
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [location.pathname, loading]);
 
   useEffect(() => {
     let live = true;
@@ -103,6 +82,8 @@ export default function WebsitePage() {
         .font-sans { font-family: 'DM Sans', sans-serif; }
       `}</style>
 
+      <SiteHeader businessName={business.name} primary={primary} secondary={secondary} waLink={waLink} businessType={business.type} business={business} />
+
       {/* HERO */}
       <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : "relative h-[100svh] overflow-hidden pt-20"}>
         <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
@@ -114,7 +95,7 @@ export default function WebsitePage() {
             <p className="text-base md:text-lg text-white/90 max-w-2xl mx-auto mb-10 drop-shadow-md">{content.heroSubtitle}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
               <a href={waLink || "#"} target="_blank" rel="noreferrer" className="px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm transition hover:-translate-y-1 shadow-xl w-full sm:w-auto" style={{ background: secondary, color: "#1a1412" }}>{content.buttonText || "Contactar"}</a>
-              <Link to={`/${slug}/sobre`} className="px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm border-2 border-white text-white hover:bg-white hover:text-black transition w-full sm:w-auto text-center">Descobrir Mais</Link>
+              <a href="#sobre" className="px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm border-2 border-white text-white hover:bg-white hover:text-black transition w-full sm:w-auto">Descobrir Mais</a>
             </div>
           </div>
         </div>
@@ -207,24 +188,6 @@ export default function WebsitePage() {
         )}
       </section>
 
-      {/* EVENTOS - ESTAVA A FALTAR, POR ISSO O BOTÃO EVENTOS NÃO FAZIA NADA */}
-      <section id="eventos" className="py-24 px-6 bg-white">
-        <div className="container mx-auto max-w-5xl text-center">
-          <h2 className="font-serif text-4xl md:text-5xl mb-4 text-[#221A18]">Eventos</h2>
-          <p className="text-gray-500">Noites especiais, música ao vivo e celebrações no {business.name}.</p>
-          <div className="bg-[#F8F4EF] rounded-2xl p-8 mt-8">Ainda sem eventos publicados.</div>
-        </div>
-      </section>
-
-      {/* BLOG - ESTAVA A FALTAR, POR ISSO O BOTÃO BLOG ABRIA A GALERIA */}
-      <section id="blog" className="py-24 px-6">
-        <div className="container mx-auto max-w-5xl text-center">
-          <h2 className="font-serif text-4xl md:text-5xl mb-4 text-[#221A18]">Blog</h2>
-          <p className="text-gray-500">Histórias e novidades do {business.name}.</p>
-          <div className="bg-white rounded-2xl p-8 mt-8">Ainda sem artigos publicados.</div>
-        </div>
-      </section>
-
       {/* FOOTER */}
       <footer id="contactos" className="bg-[#1a1412] text-white py-20 px-6">
         <div className="container mx-auto max-w-6xl grid md:grid-cols-3 gap-12">
@@ -256,6 +219,7 @@ export default function WebsitePage() {
         </div>
       </footer>
 
+      <FloatingActions phone={business.phone} primary={primary} />
     </main>
   );
 }
