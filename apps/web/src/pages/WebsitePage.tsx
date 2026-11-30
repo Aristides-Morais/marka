@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
 import Gallery3D from "../components/site/motion/Gallery3D";
-import SiteHeader from "../components/site/SiteHeader";
 import FloatingActions from "../components/site/FloatingActions";
 import { detectSector, mergeWithDefaults, type SiteContent } from "../lib/siteContent";
 
@@ -82,7 +81,6 @@ export default function WebsitePage() {
         .font-sans { font-family: 'DM Sans', sans-serif; }
       `}</style>
 
-      <SiteHeader businessName={business.name} primary={primary} secondary={secondary} waLink={waLink} businessType={business.type} business={business} />
 
       {/* HERO */}
       <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : "relative h-[100svh] overflow-hidden pt-20"}>
