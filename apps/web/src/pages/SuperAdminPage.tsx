@@ -32,6 +32,8 @@ type BusinessForm = {
   animationEnabled: boolean;
   immersiveSpeed: number;
   immersiveZoom: number;
+  framesUrl: string;
+  framesCount: number;
 };
 
 const initialForm: BusinessForm = {
@@ -49,6 +51,8 @@ const initialForm: BusinessForm = {
   animationEnabled: true,
   immersiveSpeed: 2,
   immersiveZoom: 1.2,
+  framesUrl: "",
+  framesCount: 120,
 };
 
 const businessTypes = [
@@ -152,6 +156,8 @@ export default function SuperAdminPage() {
       animationEnabled: business.theme?.animation?.enabled ?? true,
       immersiveSpeed: business.theme?.animation?.immersiveSpeed || 2,
       immersiveZoom: business.theme?.animation?.immersiveZoom || 1.2,
+            framesUrl: business.theme?.animation?.framesUrl || "",
+      framesCount: business.theme?.animation?.framesCount || 120,
     });
     setError(""); setShowCreate(true);
   }
@@ -164,7 +170,7 @@ export default function SuperAdminPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault(); setLoading(true); setError("");
-        const animationPayload = { enabled: form.animationEnabled, experience: form.animationExperience, intensity: form.animationIntensity, duration: 800, stagger: 90, parallax: form.animationExperience !== "classic" && form.animationExperience !== "imersivo", hover: true, immersiveSpeed: form.immersiveSpeed, immersiveZoom: form.immersiveZoom };
+        const animationPayload = { enabled: form.animationEnabled, experience: form.animationExperience, intensity: form.animationIntensity, duration: 800, stagger: 90, parallax: form.animationExperience !== "classic" && form.animationExperience !== "imersivo", hover: true, immersiveSpeed: form.immersiveSpeed, immersiveZoom: form.immersiveZoom, framesUrl: form.framesUrl, framesCount: form.framesCount};
     try {
       if (editingId) {
         await apiFetch(`/api/v1/super-admin/businesses/${editingId}`, {
@@ -224,27 +230,29 @@ export default function SuperAdminPage() {
                 <div><label className="block text-xs text-zinc-400 mb-2">Password do administrador</label><input required type="password" minLength={8} placeholder="Mínimo 8 caracteres" value={form.adminPassword} onChange={(e) => setForm({ ...form, adminPassword: e.target.value })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm" /></div>
               </>)}
 
-              <div className="md:col-span-2 border-t border-zinc-800 pt-5 mt-2">
-                <h4 className="font-bold mb-1">Identidade visual</h4><p className="text-xs text-zinc-400 mb-4">Escolha uma combinação ou personalize as três cores.</p>
-                <label className="block text-xs text-zinc-400 mb-2">Combinações recomendadas</label>
-                <select defaultValue="" onChange={(e) => applyPreset(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm mb-5"><option value="">Escolher combinação de cores...</option>{colorPresets.map((p, i) => (<option key={p.name} value={i}>{p.name}</option>))}</select>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {([["Cor principal","primaryColor"],["Cor secundária","secondaryColor"],["Cor de destaque","accentColor"]] as const).map(([label, key]) => (
-                    <div key={key} className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"><label className="block text-xs text-zinc-300 mb-3">{label}</label><div className="flex items-center gap-3 mb-3"><input type="color" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value.toUpperCase() })} className="w-12 h-10 bg-transparent border-0 cursor-pointer" /><input value={form[key]} maxLength={7} pattern="^#[0-9A-Fa-f]{6}$" onChange={(e) => setForm({ ...form, [key]: e.target.value.toUpperCase() })} className="min-w-0 w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono" /></div></div>
-                  ))}
-                </div>
-                <div className="mt-5 rounded-xl overflow-hidden border border-zinc-700"><div className="p-5" style={{ backgroundColor: form.accentColor, color: form.primaryColor }}><div className="text-lg font-black">{form.name || "Nome do negócio"}</div><div className="text-sm mt-1">Pré-visualização das cores do site</div><button type="button" className="mt-4 px-4 py-2 rounded-lg text-sm font-bold" style={{ backgroundColor: form.primaryColor, color: form.accentColor, border: `2px solid ${form.secondaryColor}` }}>Exemplo de botão</button><div className="mt-3 h-2 rounded-full" style={{ backgroundColor: form.secondaryColor }} /></div></div>
-              </div>
-
-              <div className="md:col-span-2 border-t border-zinc-800 pt-5 mt-2">
+                            <div className="md:col-span-2 border-t border-zinc-800 pt-5 mt-2">
                 <h4 className="font-bold mb-1">Animação do site</h4><p className="text-xs text-zinc-400 mb-4">Só o Super Admin controla isto. Escolhe 1 animação por negócio.</p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div><label className="block text-xs text-zinc-400 mb-2">Animação</label><select value={form.animationExperience} onChange={(e) => setForm({ ...form, animationExperience: e.target.value })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm">{animationOptions.map(([v, l]) => (<option key={v} value={v}>{l}</option>))}</select></div>
                   <div><label className="block text-xs text-zinc-400 mb-2">Intensidade</label><select value={form.animationIntensity} onChange={(e) => setForm({ ...form, animationIntensity: e.target.value })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm"><option value="subtle">Suave</option><option value="normal">Normal</option><option value="bold">Forte</option></select></div>
-                                    {form.animationExperience === "imersivo" && (
+
+                  {form.animationExperience === "imersivo" && (
                     <div className="md:col-span-3 grid grid-cols-2 gap-4 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <div><label className="block text-xs text-zinc-400 mb-2">Velocidade Imersivo - quanto mais alto, mais preso ({form.immersiveSpeed})</label><input type="range" min="1" max="3" step="0.5" value={form.immersiveSpeed} onChange={(e) => setForm({ ...form, immersiveSpeed: Number(e.target.value) })} className="w-full" /></div>
                       <div><label className="block text-xs text-zinc-400 mb-2">Zoom do Hero ({form.immersiveZoom})</label><input type="range" min="1" max="1.5" step="0.1" value={form.immersiveZoom} onChange={(e) => setForm({ ...form, immersiveZoom: Number(e.target.value) })} className="w-full" /></div>
+                    </div>
+                  )}
+
+                  {form.animationExperience === "scroll-cinema" && (
+                    <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                      <div className="md:col-span-2">
+                        <label className="block text-xs text-zinc-400 mb-2">Endereço dos frames (use {"{n}"} no lugar do número)</label>
+                        <input value={form.framesUrl} onChange={(e) => setForm({ ...form, framesUrl: e.target.value })} placeholder="/frames/alive/frame-{n}.webp" className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-2">Quantidade de frames</label>
+                        <input type="number" min={2} max={300} value={form.framesCount} onChange={(e) => setForm({ ...form, framesCount: Number(e.target.value) })} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+                      </div>
                     </div>
                   )}
                 </div>

@@ -1,5 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Canvas } from "@react-three/fiber";
+import ScrollFramesHero from "../motion/ScrollFramesHero";
+import ProductSwitcherHero from "../motion/ProductSwitcherHero";
 
 const RestaurantScene = lazy(() => import("./scenes/RestaurantScene"));
 const GenericScene = lazy(() => import("./scenes/GenericScene"));
@@ -10,13 +12,26 @@ type Props = {
   secondaryColor: string;
   heroImage?: string;
   experience?: string;
+  frameUrl?: string;
+  frameCount?: number;
+  images?: string[];
 };
 
-export default function HeroScene({ sector, primaryColor, secondaryColor, heroImage, experience }: Props) {
+export default function HeroScene({ sector, primaryColor, secondaryColor, heroImage, experience, frameUrl, frameCount, images }: Props) {
   const isClassic = experience === "classic";
 
-  // CLASSIC = foto parada, sem 3D, sem rotação
-  if (isClassic) {
+  // SCROLL CINEMA: frames controlados pelo scroll
+  if (experience === "scroll-cinema" && frameUrl && (frameCount || 0) > 1) {
+    return <ScrollFramesHero frameUrl={frameUrl} frameCount={frameCount as number} fallbackImage={heroImage} />;
+  }
+
+  // PRODUTO SELETOR: imagens que trocam com mudança de cor
+  if (experience === "product-switcher") {
+    return <ProductSwitcherHero images={images || []} primaryColor={primaryColor} secondaryColor={secondaryColor} />;
+  }
+
+  // CLASSIC (e Scroll Cinema sem frames configurados) = foto parada
+  if (isClassic || experience === "scroll-cinema") {
     return (
       <div className="absolute inset-0 overflow-hidden bg-black">
         {heroImage && (

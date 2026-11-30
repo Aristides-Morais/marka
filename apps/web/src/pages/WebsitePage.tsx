@@ -18,6 +18,7 @@ export default function WebsitePage() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [experience, setExperience] = useState<string>("classic");
+  const [animCfg, setAnimCfg] = useState<any>({});
 
   useEffect(() => {
     let live = true;
@@ -37,6 +38,7 @@ export default function WebsitePage() {
         const sector = detectSector(b?.type, b?.template);
         const publishedContent = site?.isPublished && site.content ? site.content : null;
         setExperience((b as any)?.theme?.animation?.experience || (site?.content as any)?.animations?.experience || "classic");
+        setAnimCfg({ ...((site?.content as any)?.animations || {}), ...((b as any)?.theme?.animation || {}) });
         setContent(mergeWithDefaults(publishedContent, sector, b.name));
         setProducts(Array.isArray(p) ? p : []);
         setServices(Array.isArray(s) ? s : []);
@@ -72,9 +74,12 @@ export default function WebsitePage() {
   const phoneClean = String(business.phone || "").replace(/\D/g, "");
   const waLink = phoneClean ? `https://wa.me/${phoneClean}` : null;
   const gallery: string[] = Array.isArray((content as any).gallery) ? (content as any).gallery : [];
+const isCinema = safeExperience === "scroll-cinema";
+const frameUrl = String(animCfg.framesUrl || "");
+const frameCount = Number(animCfg.framesCount || 0);
 
   return (
-    <main className="site-animation-root min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans overflow-x-hidden">
+    <main className="site-animation-root min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans overflow-x-clip">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;500;600;700&display=swap');
         .font-serif { font-family: 'Playfair Display', serif; }
@@ -83,9 +88,9 @@ export default function WebsitePage() {
 
 
       {/* HERO */}
-      <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : "relative h-[100svh] overflow-hidden pt-20"}>
-        <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
-          <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={gallery?.[0]} experience={safeExperience} />
+      <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative h-[100svh] overflow-hidden pt-20"}>
+  <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : isCinema ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
+          <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={gallery?.[0]} experience={safeExperience} frameUrl={frameUrl} frameCount={frameCount} images={gallery} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 pointer-events-none" />
           <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center justify-center h-full pb-10">
             <p className="text-xs md:text-sm font-bold tracking-[0.3em] uppercase text-white/80 mb-4 md:mb-6 mt-10">Bem-vindo ao {business.name}</p>
