@@ -98,6 +98,8 @@ const animationOptions = [
   ["zoom-hero","Zoom Hero - Zoom gigante"],
   ["slide-cards","Slide Cards - Entra de lado"],
   ["parallax-forte","Parallax Forte"],
+  ["scroll-cinema","Scroll Cinema - Vídeo controlado pelo scroll"],
+  ["product-switcher","Produto Seletor - Imagens com troca de cor"],
 ];
 
 function getRecommendedTemplate(type: string) {
