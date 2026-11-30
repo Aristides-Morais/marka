@@ -52,20 +52,24 @@ export default function GlobalSiteLayout() {
     [experience, intensity, enabled, duration, stagger, parallax, hover]
   );
 
-  const type: any = resolveType(business as any);
-  const cfg: any = (BUSINESS_TYPES as any)[type] || (BUSINESS_TYPES as any).restaurante || {};
-  const rawMenu: any[] = Array.isArray(cfg.menu) ? cfg.menu : [];
-
-  // Menu de cima: só navegação, sem duplicar os 3 botões
-  const menu = rawMenu.filter(
-    (m: any) => !["cardapio", "reservas", "takeaway", "servicos"].includes(String(m.href || "").toLowerCase())
-  );
+  // Menu fixo, com as rotas certas (não depende de businessTypes)
+const menu = [
+  { href: "", label: "Início" },
+  { href: "sobre", label: "Sobre" },
+  { href: "galeria", label: "Galeria" },
+  { href: "eventos", label: "Eventos" },
+  { href: "blog", label: "Blog" },
+  { href: "contactos", label: "Contactos" },
+];
 
   const primary = theme?.primaryColor || theme?.primary || business?.primaryColor || "#6B1020";
   const businessName = business?.name || theme?.name || "Alive";
   const phone = business?.phone || business?.whatsapp || "244923000000";
 
-  const hrefOf = (h: string) => (h ? `/${slug}/${h}` : `/${slug}`);
+  const hrefOf = (h: string) => {
+  const clean = String(h || "").replace(/^[/#]+/, "").replace(/\/+$/, "");
+  return clean ? `/${slug}/${clean}` : `/${slug}`;
+};
 
   return (
     <div className="site-animation-root">

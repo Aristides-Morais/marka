@@ -10,6 +10,7 @@ const MENU = [
   { id: "grelhada", name: "Grelhada Mista", price: 15000, img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80" },
 ];
 
+
 export default function TakeawayPage() {
   const { slug = "" } = useParams();
   const [business, setBusiness] = useState<any>(null);
