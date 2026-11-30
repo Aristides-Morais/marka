@@ -43,7 +43,7 @@ const templateSchema = z.enum([
   "institucional",
 ]);
 
-// NOVO - As 12 animações que o Super Admin pode escolher
+// NOVO - As 14 animações que o Super Admin pode escolher
 const animationExperienceSchema = z.enum([
   "classic",
   "store-3d",
@@ -57,6 +57,8 @@ const animationExperienceSchema = z.enum([
   "zoom-hero",
   "slide-cards",
   "parallax-forte",
+  "scroll-cinema",
+  "product-switcher",
 ]);
 
 const animationSchema = z.object({
@@ -67,6 +69,10 @@ const animationSchema = z.object({
   stagger: z.number().min(0).max(400).default(90),
   parallax: z.boolean().default(true),
   hover: z.boolean().default(true),
+  immersiveSpeed: z.number().min(1).max(3).optional(),
+  immersiveZoom: z.number().min(1).max(1.5).optional(),
+  framesUrl: z.string().max(500).optional(),
+  framesCount: z.number().min(2).max(300).optional(),
 });
 
 const themeSchema = z.object({

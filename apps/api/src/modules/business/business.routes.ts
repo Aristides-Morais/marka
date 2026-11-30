@@ -68,12 +68,18 @@ const animationSchema = z.object({
     "zoom-hero",
     "slide-cards",
     "parallax-forte",
+    "scroll-cinema",
+    "product-switcher",
   ]).optional(),
   intensity: z.enum(["subtle", "normal", "bold"]).optional(),
   duration: z.number().optional(),
   stagger: z.number().optional(),
   parallax: z.boolean().optional(),
   hover: z.boolean().optional(),
+  immersiveSpeed: z.number().optional(),
+  immersiveZoom: z.number().optional(),
+  framesUrl: z.string().optional(),
+  framesCount: z.number().optional(),
 }).passthrough();
 
 const themeSchema = z.object({
