@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import SiteNavbar from "../components/site/SiteNavbar";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
 import { resolveType } from "../lib/businessTypes";
@@ -27,8 +28,9 @@ export default function WebsitePage() {
       setLoading(true);
       try {
         const [b, site, p, s] = await Promise.all([
+          // FIX: fallback genérico, nunca mais Alive
           apiFetch<Business>("/api/v1/business/info", { skipAuth: true, tenant: slug }).catch(() => ({
-            name: "Alive Restaurante & Lounge", type: "restaurante", template: "food", phone: "244923000000", primaryColor: "#6B1020", secondaryColor: "#9A7634",
+            name: slug, type: "loja", template: "comercio", phone: "", primaryColor: "#512638", secondaryColor: "#B99A75",
           })),
           apiFetch<{ isPublished: boolean; content: SiteContent | null }>("/api/v1/site-content", { skipAuth: true, tenant: slug }).catch(() => null),
           apiFetch<Product[]>("/api/v1/products", { skipAuth: true, tenant: slug }).catch(() => []),
@@ -55,34 +57,27 @@ export default function WebsitePage() {
 
   const sector = useMemo(() => detectSector(business?.type, business?.template), [business?.type, business?.template]);
 
-  if (loading) {
-    return <div className="min-h-screen grid place-items-center bg-[#f8f5f0]">A carregar...</div>;
-  }
-  if (!business) {
-    return <div className="min-h-screen grid place-items-center">Negócio não encontrado.</div>;
-  }
+  if (loading) return <div className="min-h-screen grid place-items-center bg-[#f8f5f0]">A carregar...</div>;
+  if (!business) return <div className="min-h-screen grid place-items-center">Negócio não encontrado.</div>;
 
   const visualSector = String(business.name || "").toLowerCase().includes("alive") ? "food" : sector;
   const primary = content.visualIdentity?.primaryColor || business.primaryColor || (visualSector === "food" ? "#6B1020" : "#512638");
   const secondary = content.visualIdentity?.secondaryColor || business.secondaryColor || (visualSector === "food" ? "#9A7634" : "#B99A75");
-
-  // FIX BRANCO NO TELEFONE: força classic no mobile
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
   const safeExperience = isMobile ? "classic" : experience;
-
   const isServiceList = visualSector === "beauty" || visualSector === "health" || visualSector === "services";
   const cards = isServiceList ? (services.length > 0 ? services : content.services) : (products.length > 0 ? products : content.services);
   const phoneClean = String(business.phone || "").replace(/\D/g, "");
   const waLink = phoneClean ? `https://wa.me/${phoneClean}` : null;
-    const bType = resolveType(business);
+  const bType = resolveType(business);
   const isRestaurant = bType === "restaurante";
   const listLink = isRestaurant ? "cardapio" : bType === "boutique" ? "loja" : "servicos";
   const listLabel = isRestaurant ? "Ver Cardápio Digital" : bType === "boutique" ? "Ver a Loja" : "Ver Serviços";
   const listTitle = isRestaurant ? "Cardápio Digital" : bType === "boutique" ? "Loja" : "Serviços";
   const gallery: string[] = Array.isArray((content as any).gallery) ? (content as any).gallery : [];
-const isCinema = safeExperience === "scroll-cinema";
-const frameUrl = String(animCfg.framesUrl || "");
-const frameCount = Number(animCfg.framesCount || 0);
+  const isCinema = safeExperience === "scroll-cinema";
+  const frameUrl = String(animCfg.framesUrl || "");
+  const frameCount = Number(animCfg.framesCount || 0);
 
   return (
     <main className="site-animation-root min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans overflow-x-clip">
@@ -92,9 +87,11 @@ const frameCount = Number(animCfg.framesCount || 0);
         .font-sans { font-family: 'DM Sans', sans-serif; }
       `}</style>
 
-      {/* HERO */}
+      {/* FIX: Navbar FORA do style, logo no topo */}
+      <SiteNavbar slug={slug} business={business} primary={primary} secondary={secondary} />
+
       <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative h-[100svh] overflow-hidden pt-20"}>
-  <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : isCinema ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
+        <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : isCinema ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
           <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={gallery?.[0]} experience={safeExperience} frameUrl={frameUrl} frameCount={frameCount} images={gallery} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 pointer-events-none" />
           <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center justify-center h-full pb-10">
@@ -109,7 +106,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         </div>
       </section>
 
-      {/* SOBRE */}
       <section id="sobre" className="py-24 md:py-32 px-6">
         <div className="container mx-auto max-w-6xl grid md:grid-cols-2 gap-16 items-center">
           <div className="relative aspect-[4/5] rounded-t-full overflow-hidden shadow-2xl">
@@ -131,7 +127,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         </div>
       </section>
 
-      {/* CARDÁPIO DIGITAL / SERVIÇOS - SÓ UM */}
       <section id="menu" className="py-24 bg-white text-black">
         <div className="container mx-auto px-6 max-w-5xl">
           <div className="text-center mb-16">
@@ -157,7 +152,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         </div>
       </section>
 
-      {/* TAKEAWAY */}
       {isRestaurant && (
         <section className="py-16 px-6 bg-white">
           <div className="container mx-auto max-w-5xl">
@@ -177,7 +171,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         </section>
       )}
 
-      {/* GALERIA 3D - no mobile vira grelha simples, sem 3D */}
       <section id="galeria" className="bg-[#1a1412] py-16">
         <div className="container mx-auto max-w-6xl px-6">
           <div className="text-center mb-12">
@@ -196,7 +189,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         )}
       </section>
 
-      {/* FOOTER */}
       <footer id="contactos" className="bg-[#1a1412] text-white py-20 px-6">
         <div className="container mx-auto max-w-6xl grid md:grid-cols-3 gap-12">
           <div>
@@ -226,7 +218,6 @@ const frameCount = Number(animCfg.framesCount || 0);
           </div>
         </div>
       </footer>
-
       <FloatingActions phone={business.phone} primary={primary} />
     </main>
   );

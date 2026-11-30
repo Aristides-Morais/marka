@@ -1,5 +1,8 @@
-export default function FloatingActions({ phone, primary }: { phone: string; primary: string }) {
-  const wa = String(phone || "244923000000").replace(/\D/g, "");
+export default function FloatingActions({ phone, primary }: { phone?: string | null; primary?: string }) {
+  const wa = String(phone || "").replace(/\D/g, "");
+  // Se o negócio não tem telefone, não mostra botão nenhum
+  // Assim o salão nunca mais mostra o WhatsApp do Alive
+  if (!wa) return null;
   return (
     <a
       href={`https://wa.me/${wa}?text=${encodeURIComponent("Olá! Vim do site.")}`}

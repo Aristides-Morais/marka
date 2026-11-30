@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import SiteNavbar from "../../components/site/SiteNavbar";
 import type { Business } from "./usePublicSite";
 import type { SiteContent } from "../../lib/siteContent";
 import { normalizeUrl } from "../../lib/theme";
-import { BUSINESS_TYPES, resolveType } from "../../lib/businessTypes";
+import { resolveType } from "../../lib/businessTypes";
 
 type Props = {
   business: Business;
@@ -23,27 +24,36 @@ export default function SiteLayout({
   title,
 }: Props) {
   const { slug = "" } = useParams();
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     if (title) document.title = title;
   }, [title]);
 
   const type = resolveType(business as any);
-  const cfg = BUSINESS_TYPES[type];
   const c = content as any;
 
-  const menu =
-    c.menu?.length
-      ? c.menu
-      : cfg.menu;
+  // MENU ÚNICO - igual ao SiteNavbar, nunca muda de página para página
+  // NÃO usa mais c.menu, porque era isso que fazia o salão herdar o menu do restaurante
+  const isRestaurant = type === "restaurante";
+  const listLink = isRestaurant ? "cardapio" : type === "boutique" ? "loja" : "servicos";
+  const listTitle = isRestaurant ? "Cardápio Digital" : type === "boutique" ? "Loja" : "Serviços";
+
+  const menu = [
+    { href: "", label: "Início" },
+    { href: "sobre", label: "Sobre" },
+    { href: listLink, label: listTitle },
+    { href: "galeria", label: "Galeria" },
+    ...(isRestaurant
+      ? [
+          { href: "takeaway", label: "Takeaway" },
+          { href: "eventos", label: "Eventos" },
+        ]
+      : []),
+    ...(type === "salao" || type === "clinica" || type === "tatuador" || type === "ortodontia"
+      ? [{ href: "marcar", label: "Marcar" }]
+      : []),
+    { href: "contactos", label: "Contactos" },
+  ];
 
   const hrefOf = (h: string) => (h ? `/${slug}/${h}` : `/${slug}`);
 
@@ -67,119 +77,14 @@ export default function SiteLayout({
           border: none; cursor: pointer; transition: transform .2s, filter .2s;
         }
         .sl-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
-        .sl-nav a { text-decoration: none; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; opacity: .85; }
-        .sl-nav a:hover { opacity: 1; }
         .sl-card { transition: transform .3s, box-shadow .3s; }
         .sl-card:hover { box-shadow: 0 16px 32px -12px rgba(0,0,0,.12); }
-        @media (min-width: 900px) {
-          .sl-nav { display: flex !important; }
-          .sl-burger { display: none !important; }
-        }
       `}</style>
 
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-          background: scrolled ? "rgba(255,255,255,.94)" : "#fff",
-          backdropFilter: scrolled ? "blur(12px)" : undefined,
-          borderBottom: "1px solid #EDE6DF",
-          boxShadow: scrolled ? "0 1px 0 #EDE6DF" : undefined,
-        }}
-      >
-        <div
-          className="sl-wrap"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            padding: "14px 0",
-          }}
-        >
-          <Link
-            to={`/${slug}`}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              textDecoration: "none",
-              color: "inherit",
-            }}
-          >
-            {business.logoUrl ? (
-              <img
-                src={business.logoUrl}
-                alt={business.name}
-                style={{ height: 40, objectFit: "contain" }}
-              />
-            ) : (
-              <span className="sl-serif" style={{ fontSize: 20, fontWeight: 600 }}>
-                {business.name}
-              </span>
-            )}
-          </Link>
+      {/* MENU ÚNICO - o mesmo do WebsitePage */}
+      <SiteNavbar slug={slug} business={business} primary={primary} secondary={secondary} />
 
-          <nav
-            className="sl-nav"
-            style={{ display: "none", alignItems: "center", gap: 6, background: "#F8F4EF", padding: 4, borderRadius: 999 }}
-          >
-            {menu.map((m: any) => (
-              <Link key={m.href + m.label} to={hrefOf(m.href)} style={{ color: "#1a1412", padding: "8px 12px", borderRadius: 999, background: "#fff" }}>
-                {m.label}
-              </Link>
-            ))}
-            <Link
-              to={`/${slug}/contactos`}
-              className="sl-btn"
-              style={{ background: primary, color: "#fff", padding: "10px 18px", borderRadius: 999 }}
-            >
-              Contactar
-            </Link>
-          </nav>
-
-          <button
-            type="button"
-            aria-label="Menu"
-            onClick={() => setOpen((v) => !v)}
-            className="sl-burger"
-            style={{
-              border: "none",
-              background: "#1a1412",
-              color: "#fff",
-              width: 44,
-              height: 44,
-              borderRadius: 999,
-              fontSize: 22,
-              cursor: "pointer",
-              display: "block",
-              lineHeight: 1,
-            }}
-          >
-            {open ? "×" : "⋯"}
-          </button>
-        </div>
-
-        {open && (
-          <div style={{ borderTop: "1px solid #EDE6DF", padding: "16px 0 24px", background: "#fff" }}>
-            <div className="sl-wrap" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              {menu.map((m: any) => (
-                <Link
-                  key={m.href + m.label}
-                  to={hrefOf(m.href)}
-                  onClick={() => setOpen(false)}
-                  style={{ textDecoration: "none", color: "#1a1412", fontSize: 15, fontWeight: 500 }}
-                >
-                  {m.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-      </header>
-
-      <main>{children}</main>
+      <main style={{ paddingTop: 72 }}>{children}</main>
 
       <footer style={{ background: "#141010", color: "#a89f98", padding: "48px 0 28px", marginTop: 40 }}>
         <div
