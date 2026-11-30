@@ -1,36 +1,38 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import SiteHeader from "../../components/site/SiteHeader";
+import SiteNavbar from "../../components/site/SiteNavbar";
+import FloatingActions from "../../components/site/FloatingActions";
+import { usePublicSite } from "./usePublicSite";
 
 export default function AboutPage() {
   const { slug = "" } = useParams();
-  const businessName = "Alive Restaurante & Lounge";
-  const primary = "#6B1020";
-  const secondary = "#9A7634";
-  const waLink = "https://wa.me/244923000000";
+  const { business, content, loading, primary, secondary } = usePublicSite();
 
-  const aboutTitle = "A Nossa Paixão pela Alta Cozinha";
-  const aboutText = "Fundado em 2018, o Restaurante Alive nasceu do sonho de trazer para Luanda uma fusão perfeita entre a tradição angolana e as técnicas culinárias mais modernas do mundo. A nossa cozinha é liderada pelo Chef João Silva, que combina ingredientes locais frescos com um toque de sofisticação internacional.";
-  const mission = "Proporcionar momentos inesquecíveis através da gastronomia, oferecendo um serviço impecável e pratos que celebram a cultura e o sabor.";
-  const vision = "Ser reconhecido como o destino gastronómico número um de Luanda, elevando a experiência culinária angolana a padrões internacionais.";
-  const values = ["Excelência no Serviço", "Ingredientes Frescos", "Paixão pela Cozinha", "Ambiente Acolhedor"];
-  const stats = [
+  if (loading) return <div className="min-h-screen grid place-items-center">A carregar...</div>;
+  if (!business) return <div className="min-h-screen grid place-items-center">Negócio não encontrado: {slug}</div>;
+
+  const c = content as any;
+
+  // Tudo dinâmico - nunca mais texto fixo do Alive
+  const aboutTitle = c.aboutTitle || c.sobreTitulo || `A Nossa História - ${business.name}`;
+  const aboutText = c.aboutText || c.sobre || c.historia || (business as any)?.description || (business as any)?.about || `Conheça a ${business.name}.`;
+  const mission = c.mission || c.missao || `Oferecer a melhor experiência aos nossos clientes, com qualidade e dedicação.`;
+  const vision = c.vision || c.visao || `Ser uma referência em Luanda pela qualidade e pelo atendimento.`;
+  const values: string[] = c.values || c.valores || ["Qualidade", "Atendimento Personalizado", "Paixão pelo que fazemos", "Ambiente Acolhedor"];
+  const stats = c.stats || [
     { label: "Anos de Experiência", value: "10+" },
     { label: "Clientes Satisfeitos", value: "5k+" },
-    { label: "Pratos no Menu", value: "45" },
+    { label: "Avaliação dos Clientes", value: "5.0" },
   ];
 
   return (
     <main className="min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans">
       <style>{`
-            <SiteHeader businessName={business?.name || "Alive"} primary={primary} secondary={secondary} waLink={waLink} businessType={business?.type} />
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;500;600;700&display=swap');
         .font-serif { font-family: 'Playfair Display', serif; }
         .font-sans { font-family: 'DM Sans', sans-serif; }
       `}</style>
-      
 
-      <SiteHeader businessName={businessName} primary={primary} secondary={secondary} waLink={waLink} />
+      <SiteNavbar slug={slug} business={business} primary={primary} secondary={secondary} />
 
       <section className="pt-32 pb-20 px-6 text-center bg-white">
         <div className="container mx-auto max-w-3xl">
@@ -64,7 +66,7 @@ export default function AboutPage() {
         <div className="container mx-auto max-w-5xl text-center">
           <h2 className="font-serif text-4xl text-[#221A18] mb-12">Os Nossos Valores</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {values.map((v, i) => (
+            {values.map((v: string, i: number) => (
               <div key={i} className="p-6 rounded-xl bg-[#F8F4EF]">
                 <div className="w-12 h-12 mx-auto mb-4 rounded-full flex items-center justify-center text-white font-bold text-xl" style={{ background: primary }}>{i + 1}</div>
                 <h4 className="font-bold text-[#221A18]">{v}</h4>
@@ -76,7 +78,7 @@ export default function AboutPage() {
 
       <section className="py-20 px-6 text-white text-center" style={{ background: primary }}>
         <div className="container mx-auto max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-8">
-          {stats.map((s, i) => (
+          {stats.map((s: any, i: number) => (
             <div key={i}>
               <div className="font-serif text-5xl font-bold mb-2">{s.value}</div>
               <div className="text-sm uppercase tracking-widest opacity-80">{s.label}</div>
@@ -94,6 +96,8 @@ export default function AboutPage() {
           </Link>
         </div>
       </section>
+
+      <FloatingActions phone={business?.phone} primary={primary} />
     </main>
   );
 }

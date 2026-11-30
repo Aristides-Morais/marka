@@ -12,6 +12,8 @@ export type Business = {
   name: string;
   type?: string | null;
   template?: string | null;
+  description?: string | null; // <-- ADICIONA ESTA LINHA
+  about?: string | null; // <-- E ESTA
   logoUrl?: string | null;
   primaryColor?: string | null;
   secondaryColor?: string | null;
