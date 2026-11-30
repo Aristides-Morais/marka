@@ -5,10 +5,38 @@ import SiteAnimationRuntime from "./motion/SiteAnimationRuntime";
 import { BUSINESS_TYPES, resolveType } from "../../lib/businessTypes";
 import FloatingActions from "./FloatingActions";
 
+type Action = { label: string; href?: string; tel?: boolean; style: "light" | "primary" | "dark" };
+
+// Botões de destaque do cabeçalho, por tipo de negócio
+const ACTIONS: Record<string, Action[]> = {
+  restaurante: [
+    { label: "Cardápio Digital", href: "cardapio", style: "light" },
+    { label: "Reservar Mesa", href: "reservas", style: "primary" },
+    { label: "Takeaway", href: "takeaway", style: "dark" },
+  ],
+  salao: [{ label: "Marcar Atendimento", href: "reservas", style: "primary" }],
+  tatuador: [{ label: "Pedir Orçamento", href: "reservas", style: "primary" }],
+  clinica: [
+    { label: "Ligar", tel: true, style: "light" },
+    { label: "Marcar Consulta", href: "reservas", style: "primary" },
+  ],
+  boutique: [{ label: "Encomendar", href: "reservas", style: "primary" }],
+  ortodontia: [
+    { label: "Ligar", tel: true, style: "light" },
+    { label: "Pedir Avaliação", href: "reservas", style: "primary" },
+  ],
+};
+
+// Estas páginas aparecem como botões, por isso não repetem no menu do centro
+const BUTTON_PAGES = ["reservas", "cardapio", "takeaway"];
+
+const cleanHref = (h: string) => String(h || "").replace(/^[/#]+/, "").replace(/\/+$/, "");
+
 export default function GlobalSiteLayout() {
   const { slug } = useParams();
   const [theme, setTheme] = useState<any>({});
   const [business, setBusiness] = useState<any>({});
+  const [loaded, setLoaded] = useState(false);
   const [content, setContent] = useState<any>({});
   const [open, setOpen] = useState(false);
 
@@ -19,7 +47,8 @@ export default function GlobalSiteLayout() {
         setBusiness(b || {});
         setTheme(b?.theme || b || {});
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
     apiFetch<any>("/api/v1/site-content", { skipAuth: true, tenant: slug })
       .then((r) => {
         const c =
@@ -52,24 +81,30 @@ export default function GlobalSiteLayout() {
     [experience, intensity, enabled, duration, stagger, parallax, hover]
   );
 
-  // Menu fixo, com as rotas certas (não depende de businessTypes)
-const menu = [
-  { href: "", label: "Início" },
-  { href: "sobre", label: "Sobre" },
-  { href: "galeria", label: "Galeria" },
-  { href: "eventos", label: "Eventos" },
-  { href: "blog", label: "Blog" },
-  { href: "contactos", label: "Contactos" },
-];
+  // Só decide o tipo depois de a API responder, para não piscar botões errados
+  const type: string | null = loaded ? resolveType(business) : null;
+  const cfg: any = type ? (BUSINESS_TYPES as any)[type] : null;
+  const rawMenu: any[] = cfg && Array.isArray(cfg.menu) ? cfg.menu : [];
+  const menu = rawMenu.filter((m: any) => !BUTTON_PAGES.includes(cleanHref(m.href).toLowerCase()));
+  const actions: Action[] = type ? ACTIONS[type] || [] : [];
 
   const primary = theme?.primaryColor || theme?.primary || business?.primaryColor || "#6B1020";
   const businessName = business?.name || theme?.name || "Alive";
   const phone = business?.phone || business?.whatsapp || "244923000000";
+  const phoneDigits = String(phone).replace(/\D/g, "");
+  const telHref = `tel:+${phoneDigits.startsWith("244") ? phoneDigits : "244" + phoneDigits}`;
 
   const hrefOf = (h: string) => {
-  const clean = String(h || "").replace(/^[/#]+/, "").replace(/\/+$/, "");
-  return clean ? `/${slug}/${clean}` : `/${slug}`;
-};
+    const clean = cleanHref(h);
+    return clean ? `/${slug}/${clean}` : `/${slug}`;
+  };
+
+  const actionClass = (s: Action["style"]) =>
+    s === "light" ? "bg-white text-[#1a1412] border border-[#EDE6DF]" : "text-white";
+  const actionStyle = (s: Action["style"]) =>
+    s === "primary" ? { background: primary } : s === "dark" ? { background: "#1A1412" } : undefined;
+  const mobileClass = (s: Action["style"]) =>
+    `block text-center px-4 py-3 rounded-xl font-bold ${s === "light" ? "bg-white text-black border border-[#EDE6DF]" : "text-white"}`;
 
   return (
     <div className="site-animation-root">
@@ -84,44 +119,32 @@ const menu = [
               {businessName}
             </Link>
 
-            {/* MENU CENTRO - Igual à tua foto: Início, Sobre, Galeria, Eventos, Blog, Contactos */}
+            {/* MENU CENTRO - muda conforme o tipo de negócio */}
             <nav className="hidden lg:flex items-center gap-1 bg-[#F8F4EF] rounded-full p-1">
               {menu.map((m: any) => (
                 <Link
                   key={String(m.href) + String(m.label)}
                   to={hrefOf(m.href)}
-                  className="px-3 py-2 rounded-full text-[13px] font-bold hover:bg-white hover:shadow transition whitespace-nowrap"
+                  className={`${menu.length > 6 ? "px-2.5" : "px-3"} py-2 rounded-full text-[13px] font-bold hover:bg-white hover:shadow transition whitespace-nowrap`}
                 >
                   {m.label}
                 </Link>
               ))}
             </nav>
 
-            {/* 3 BOTÕES SEMPRE VISÍVEIS AÍ EM CIMA - NÃO PRECISA CLICAR NO CONTACTAR */}
+            {/* BOTÕES DE DESTAQUE - mudam conforme o tipo de negócio */}
             <div className="hidden md:flex items-center gap-2 shrink-0">
-              <Link
-                to={`/${slug}/cardapio`}
-                className="px-4 py-2.5 rounded-full text-[13px] font-bold bg-white text-[#1a1412] border border-[#EDE6DF] shadow-sm hover:-translate-y-0.5 transition whitespace-nowrap"
-              >
-                Cardápio Digital
-              </Link>
-              <Link
-                to={`/${slug}/reservas`}
-                className="px-4 py-2.5 rounded-full text-[13px] font-bold text-white shadow-sm hover:-translate-y-0.5 transition whitespace-nowrap"
-                style={{ background: primary }}
-              >
-                Reservar Mesa
-              </Link>
-              <Link
-                to={`/${slug}/takeaway`}
-                className="px-4 py-2.5 rounded-full text-[13px] font-bold text-white shadow-sm hover:-translate-y-0.5 transition whitespace-nowrap"
-                style={{ background: "#1A1412" }}
-              >
-                Takeaway
-              </Link>
+              {actions.map((a) => {
+                const cls = `px-4 py-2.5 rounded-full text-[13px] font-bold shadow-sm hover:-translate-y-0.5 transition whitespace-nowrap ${actionClass(a.style)}`;
+                return a.tel ? (
+                  <a key={a.label} href={telHref} className={cls} style={actionStyle(a.style)}>{a.label}</a>
+                ) : (
+                  <Link key={a.label} to={hrefOf(a.href || "")} className={cls} style={actionStyle(a.style)}>{a.label}</Link>
+                );
+              })}
             </div>
 
-            {/* BOTÃO MOBILE - abre os 3 botões também */}
+            {/* BOTÃO MOBILE */}
             <button
               onClick={() => setOpen(!open)}
               className="md:hidden w-11 h-11 rounded-full bg-black text-white text-xl leading-none shrink-0"
@@ -131,20 +154,21 @@ const menu = [
             </button>
           </div>
 
-          {/* MENU MOBILE - com os 3 botões em cima */}
+          {/* MENU MOBILE */}
           {open && (
             <div className="md:hidden mt-2 bg-white rounded-2xl shadow-2xl p-3">
-              {/* 3 BOTÕES PRIMEIRO NO MOBILE */}
               <div className="grid grid-cols-1 gap-2 mb-3">
-                <Link to={`/${slug}/cardapio`} onClick={() => setOpen(false)} className="block text-center px-4 py-3 rounded-xl font-bold bg-white text-black border border-[#EDE6DF]">
-                  Cardápio Digital
-                </Link>
-                <Link to={`/${slug}/reservas`} onClick={() => setOpen(false)} className="block text-center px-4 py-3 rounded-xl font-bold text-white" style={{ background: primary }}>
-                  Reservar Mesa
-                </Link>
-                <Link to={`/${slug}/takeaway`} onClick={() => setOpen(false)} className="block text-center px-4 py-3 rounded-xl font-bold text-white" style={{ background: "#1A1412" }}>
-                  Takeaway
-                </Link>
+                {actions.map((a) =>
+                  a.tel ? (
+                    <a key={a.label} href={telHref} onClick={() => setOpen(false)} className={mobileClass(a.style)} style={actionStyle(a.style)}>
+                      {a.label}
+                    </a>
+                  ) : (
+                    <Link key={a.label} to={hrefOf(a.href || "")} onClick={() => setOpen(false)} className={mobileClass(a.style)} style={actionStyle(a.style)}>
+                      {a.label}
+                    </Link>
+                  )
+                )}
               </div>
               {menu.map((m: any) => (
                 <Link
@@ -156,14 +180,6 @@ const menu = [
                   {m.label}
                 </Link>
               ))}
-              <Link
-                to={`/${slug}/contactos`}
-                onClick={() => setOpen(false)}
-                className="block mt-2 text-center px-4 py-3 rounded-xl text-white font-bold"
-                style={{ background: primary }}
-              >
-                Contactar
-              </Link>
             </div>
           )}
         </div>

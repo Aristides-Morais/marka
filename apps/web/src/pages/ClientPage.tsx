@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import WhatsAppBookingForm from "../components/site/WhatsAppBookingForm";
+import { resolveType } from "../lib/businessTypes";
 
 type Dish = { id: string; name: string; price: number };
 
@@ -36,6 +38,10 @@ export default function ClientPage() {
         body: JSON.stringify({ clientName: form.nome, clientPhone: form.telefone, startTime: start, notes: `[RESERVA MESA] ${form.pessoas} pessoa(s) | Prato: ${prato ? prato.name : "Sem prato"} | Obs: ${form.obs || "-"}` }),
       }).catch(() => null);
     } finally { setSaving(false); window.open(waLink, "_blank"); setSent(true); }
+  }
+    const bookingType = business ? resolveType(business) : null;
+  if (bookingType && bookingType !== "restaurante") {
+    return <WhatsAppBookingForm business={business} type={bookingType} slug={slug} />;
   }
 
   const inputStyle: React.CSSProperties = { width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid #E5DDD6", fontSize: 15, background: "#fff" };

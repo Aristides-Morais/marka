@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
+import { resolveType } from "../lib/businessTypes";
 import Gallery3D from "../components/site/motion/Gallery3D";
 import FloatingActions from "../components/site/FloatingActions";
 import { detectSector, mergeWithDefaults, type SiteContent } from "../lib/siteContent";
@@ -73,6 +74,11 @@ export default function WebsitePage() {
   const cards = isServiceList ? (services.length > 0 ? services : content.services) : (products.length > 0 ? products : content.services);
   const phoneClean = String(business.phone || "").replace(/\D/g, "");
   const waLink = phoneClean ? `https://wa.me/${phoneClean}` : null;
+    const bType = resolveType(business);
+  const isRestaurant = bType === "restaurante";
+  const listLink = isRestaurant ? "cardapio" : bType === "boutique" ? "loja" : "servicos";
+  const listLabel = isRestaurant ? "Ver Cardápio Digital" : bType === "boutique" ? "Ver a Loja" : "Ver Serviços";
+  const listTitle = isRestaurant ? "Cardápio Digital" : bType === "boutique" ? "Loja" : "Serviços";
   const gallery: string[] = Array.isArray((content as any).gallery) ? (content as any).gallery : [];
 const isCinema = safeExperience === "scroll-cinema";
 const frameUrl = String(animCfg.framesUrl || "");
@@ -85,7 +91,6 @@ const frameCount = Number(animCfg.framesCount || 0);
         .font-serif { font-family: 'Playfair Display', serif; }
         .font-sans { font-family: 'DM Sans', sans-serif; }
       `}</style>
-
 
       {/* HERO */}
       <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative h-[100svh] overflow-hidden pt-20"}>
@@ -130,7 +135,7 @@ const frameCount = Number(animCfg.framesCount || 0);
       <section id="menu" className="py-24 bg-white text-black">
         <div className="container mx-auto px-6 max-w-5xl">
           <div className="text-center mb-16">
-            <h2 className="font-serif text-4xl md:text-5xl mb-4 text-[#221A18]">{content.servicesTitle || "Cardápio Digital"}</h2>
+            <h2 className="font-serif text-4xl md:text-5xl mb-4 text-[#221A18]">{content.servicesTitle || listTitle}</h2>
             <div className="w-24 h-1 mx-auto" style={{ background: secondary }} />
           </div>
           <div className="grid md:grid-cols-2 gap-x-12 gap-y-8">
@@ -145,15 +150,15 @@ const frameCount = Number(animCfg.framesCount || 0);
             ))}
           </div>
           <div className="mt-16 text-center">
-            <Link to={`/${slug}/cardapio`} className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm text-white transition hover:-translate-y-1 shadow-xl" style={{ background: primary }}>
-              Ver Cardápio Digital <span aria-hidden>→</span>
+            <Link to={`/${slug}/${listLink}`} className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold uppercase tracking-widest text-sm text-white transition hover:-translate-y-1 shadow-xl" style={{ background: primary }}>
+              {listLabel} <span aria-hidden>→</span>
             </Link>
           </div>
         </div>
       </section>
 
       {/* TAKEAWAY */}
-      {String(business.type || "").includes("restaurante") && (
+      {isRestaurant && (
         <section className="py-16 px-6 bg-white">
           <div className="container mx-auto max-w-5xl">
             <div className="bg-[#1a1412] rounded-3xl p-8 md:p-16 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
@@ -203,10 +208,10 @@ const frameCount = Number(animCfg.framesCount || 0);
             <h4 className="text-lg font-bold mb-6 uppercase tracking-widest">Links Rápidos</h4>
             <ul className="space-y-3 text-gray-400">
               <li><Link to={`/${slug}/sobre`} className="hover:text-white transition">Sobre Nós</Link></li>
-              <li><Link to={`/${slug}/cardapio`} className="hover:text-white transition">Cardápio Digital</Link></li>
+              <li><Link to={`/${slug}/${listLink}`} className="hover:text-white transition">{listTitle}</Link></li>
               <li><Link to={`/${slug}/galeria`} className="hover:text-white transition">Galeria</Link></li>
               <li><Link to={`/${slug}/contactos`} className="hover:text-white transition">Contactos</Link></li>
-              {String(business.type || "").includes("restaurante") && (
+              {isRestaurant && (
                 <>
                   <li><Link to={`/${slug}/takeaway`} className="hover:text-white transition">Takeaway</Link></li>
                   <li><Link to={`/${slug}/eventos`} className="hover:text-white transition">Eventos</Link></li>
