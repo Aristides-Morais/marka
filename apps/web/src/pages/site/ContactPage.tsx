@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import SiteNavbar from "../components/site/SiteNavbar";
-import FloatingActions from "../components/site/FloatingActions";
+import SiteNavbar from "../../components/site/SiteNavbar";
+import FloatingActions from "../../components/site/FloatingActions";
 import { usePublicSite } from "./usePublicSite";
 
 export default function ContactPage() {
