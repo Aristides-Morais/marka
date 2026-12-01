@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import BoutiqueLojaAnimada from "../components/BoutiqueHeroAnimado";
+import BoutiqueScrollCinema from "../components/BoutiqueScrollCinema";
+import BoutiqueGaleria from "../components/BoutiqueGaleria";
 
 type Product = {
   id: string;
@@ -386,6 +389,13 @@ export default function BoutiquePage() {
       ) : (
         /* ========== CATÁLOGO ========== */
         <>
+        {(slug === "boutique" || businessName.toLowerCase().includes("boutique")) && (
+  <>
+    <BoutiqueLojaAnimada />
+    <BoutiqueScrollCinema />
+    <BoutiqueGaleria />
+  </>
+)}
           <section className="px-6 pb-8">
             <div className="max-w-6xl mx-auto rounded-3xl p-8 md:p-12 text-white" style={{ background: heroBg }}>
               <p className="text-xs font-bold tracking-[0.25em] uppercase opacity-70 mb-3">Loja</p>
