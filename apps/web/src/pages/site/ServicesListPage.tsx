@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import SiteLayout, { PageHero } from "./SiteLayout";
 import { usePublicSite, money } from "./usePublicSite";
 import PhotoEffect from "../../components/site/PhotoEffect";
+import { BUSINESS_TYPES, resolveType } from "../../lib/businessTypes";
 
 export default function ServicesListPage() {
   const { slug, business, content, products, services, sector, loading, primary, secondary } = usePublicSite();
@@ -17,7 +18,9 @@ export default function ServicesListPage() {
 
   const isService = sector === "beauty" || sector === "health" || sector === "services";
   const list: any[] = isService ? services : products;
-  const title = isService ? "Serviços" : "Menu / Produtos";
+    const cfg = BUSINESS_TYPES[resolveType(business)];
+  const menuLabel = cfg.menu.find((m) => m.href.replace(/^[/#]+/, "") === "servicos")?.label;
+  const title = menuLabel || (isService ? "Serviços" : "Menu / Produtos");
 
   return (
     <SiteLayout
@@ -62,7 +65,7 @@ export default function ServicesListPage() {
                       {item.description || ""}
                     </p>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <strong style={{ fontSize: 18, color: primary }}>{money(Number(item.price))}</strong>
+                      <strong style={{ fontSize: 18, color: primary }}>{Number(item.price) > 0 ? money(Number(item.price)) : "Sob consulta"}</strong>
                       <span style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", fontWeight: 600, color: primary }}>Ver →</span>
                     </div>
                   </div>

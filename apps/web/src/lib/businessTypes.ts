@@ -157,12 +157,13 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
 
 export function normalizeType(raw: string): BusinessTypeKey {
   const v = (raw || "").toLowerCase();
-  if (v.includes("salao") || v.includes("beleza") || v.includes("cabeleireiro") || v.includes("barbear")) return "salao";
+  // tatuador e ortodontia primeiro: o template "beleza" não os pode transformar em salão
   if (v.includes("tatu") || v.includes("tattoo") || v.includes("estudio")) return "tatuador";
   if (v.includes("ortodont") || v.includes("placa") || v.includes("dental") || v.includes("dent")) return "ortodontia";
+  if (v.includes("salao") || v.includes("beleza") || v.includes("cabeleireiro") || v.includes("barbear")) return "salao";
   if (v.includes("clinica") || v.includes("consultorio") || v.includes("medico") || v.includes("saude")) return "clinica";
   if (v.includes("boutique") || v.includes("loja") || v.includes("comercio") || v.includes("shop") || v.includes("moda")) return "boutique";
-  return "restaurante"; // default: se for Alive Restaurante & Lounge, cai aqui se o tipo vier vazio
+  return "restaurante"; // default
 }
 
 // Se o nome tiver Restaurante, força restaurante mesmo que o tipo seja "loja comercio"

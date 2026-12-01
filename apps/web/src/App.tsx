@@ -3,7 +3,7 @@ import GlobalSiteLayout from "./components/site/GlobalSiteLayout";
 import ModuleAwareWebsitePage from "./pages/ModuleAwareWebsitePage";
 import ClientPage from "./pages/ClientPage";
 import AdminPage from "./pages/AdminPage";
-import StorePage from "./pages/StorePage";
+import BoutiquePage from "./pages/BoutiquePage";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import SuperAdminPage from "./pages/SuperAdminPage";
 import BusinessModulesPage from "./pages/BusinessModulesPage";
@@ -50,7 +50,8 @@ export default function App() {
           <Route path="/:slug/galeria" element={<GalleryPage />} />
           <Route path="/:slug/eventos" element={<EventsPage />} />
           <Route path="/:slug/takeaway" element={<TakeawayPage />} />
-          <Route path="/:slug/loja" element={<StorePage />} />
+          <Route path="/:slug/loja" element={<BoutiquePage />} />
+          <Route path="/:slug/loja/:productId" element={<BoutiquePage />} />
           <Route path="/:slug/reservas" element={<ClientPage />} />
 
           {/* CARDÁPIO DIGITAL - NOVO */}
