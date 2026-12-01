@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch, setAccessToken } from "../lib/api";
 import AppearanceTab from "../components/AppearanceTab";
+import { resolveType } from "../lib/businessTypes";
 import { prettyName, textOn } from "../lib/theme";
 
 type Service = { id: string; name: string; durationMin: number; price: number };
@@ -13,15 +14,40 @@ type ResFilter = "pending" | "today" | "done" | "all" | "cancelled";
 const CORES = ["#16a34a", "#1A4D2E", "#1877F2", "#000000", "#DC2626", "#EA580C", "#DB2777", "#7C3AED", "#EAB308"];
 const EMPTY_PRODUCT = { name: "", description: "", price: "", stock: "10", imageUrl: "", category: "Pratos" };
 const CATEGORIAS = ["Pratos", "Grelhados", "Entradas", "Bebidas", "Sobremesas", "Pizzas", "Hambúrgueres", "Outros"];
-const TAB_LABELS: Record<Tab, string> = {
+// ADMIN INTELIGENTE - cada negócio só vê o que tem
+const TAB_LABELS_ALL: Record<Tab, string> = {
   reservations: "Reservas",
   services: "Serviços",
-  store: "Cardápio Digital",
+  store: "Loja",
   settings: "Horário",
   appearance: "Aparência",
   profile: "Perfil",
   security: "Segurança",
 };
+
+// Boutique de ténis: só Loja, Horário, Aparência, Perfil, Segurança
+// Restaurante: Reservas, Cardápio, Horário, Aparência, Perfil, Segurança
+// Salão / Clínica: Reservas, Serviços, Horário, Aparência, Perfil, Segurança
+const VISIBLE_TABS: Record<string, Tab[]> = {
+  restaurante: ["reservations", "store", "settings", "appearance", "profile", "security"],
+  boutique: ["store", "settings", "appearance", "profile", "security"],
+  salao: ["reservations", "services", "settings", "appearance", "profile", "security"],
+  clinica: ["reservations", "services", "settings", "appearance", "profile", "security"],
+  tatuador: ["reservations", "services", "settings", "appearance", "profile", "security"],
+  ortodontia: ["reservations", "services", "settings", "appearance", "profile", "security"],
+};
+
+function getTabLabel(tab: Tab, type: string) {
+  if (tab === "store") return type === "boutique" ? "Loja" : "Cardápio Digital";
+  return TAB_LABELS_ALL[tab];
+}
+
+function getStoreTitle(type: string) {
+  return type === "boutique" ? "Loja" : "Cardápio Digital";
+}
+function getProductWord(type: string) {
+  return type === "boutique" ? "Produto" : "Prato";
+}
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-AO", { timeZone: "UTC", weekday: "short", day: "2-digit", month: "short", year: "numeric" });
@@ -48,6 +74,7 @@ export default function AdminPage() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [hours, setHours] = useState({ openTime: "08:00", closeTime: "18:00" });
+  const [businessType, setBusinessType] = useState<string>("restaurante");
   const [businessData, setBusinessData] = useState({
   name: "",
   logoUrl: "",
@@ -106,6 +133,7 @@ export default function AdminPage() {
       setReservations(resRes);
       setHours(resHours);
       setProducts(resProducts);
+      setBusinessType(resolveType(resBusiness));
       setBusinessData({
   name: resBusiness.name,
   logoUrl: resBusiness.logoUrl || "",
@@ -425,19 +453,25 @@ export default function AdminPage() {
           )}
           <div className="min-w-0">
             <h1 className="text-xl md:text-2xl font-bold text-zinc-900 leading-tight break-words" style={{ overflowWrap: "anywhere" }}>{displayName}</h1>
-            <p className="text-zinc-500 text-sm">Gestão de Reservas e Cardápio Digital.</p>
+            <p className="text-zinc-500 text-sm">
+  {businessType === "boutique"
+    ? "Gestão da Loja e Produtos."
+    : businessType === "salao"
+    ? "Gestão de Reservas e Serviços."
+    : "Gestão de Reservas e Cardápio Digital."}
+</p>
           </div>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
-          <Link to={`/${slug}/cardapio`} target="_blank" className="flex-1 md:flex-none text-center text-sm font-semibold border-2 border-zinc-200 text-zinc-700 px-5 py-2.5 rounded-xl bg-white">Ver Cardápio</Link>
+          <Link to={businessType === "boutique" ? `/${slug}/loja` : `/${slug}/cardapio`} target="_blank" className="flex-1 md:flex-none text-center text-sm font-semibold border-2 border-zinc-200 text-zinc-700 px-5 py-2.5 rounded-xl bg-white">{businessType === "boutique" ? "Ver Loja" : "Ver Cardápio"}</Link>
           <button onClick={() => { setAccessToken(null); setIsAuthenticated(false); }} className="flex-1 md:flex-none text-sm font-semibold bg-white border-2 border-red-100 text-red-600 px-5 py-2.5 rounded-xl">Sair</button>
         </div>
       </header>
 
       <div className="max-w-5xl mx-auto flex flex-wrap gap-2 mb-8 bg-zinc-100 p-2 rounded-2xl overflow-x-auto">
-        {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
+        {(VISIBLE_TABS[businessType] || VISIBLE_TABS["restaurante"]).map((t) => (
           <button key={t} onClick={() => setActiveTab(t)} className={`px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap ${activeTab === t ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500"}`}>
-            {TAB_LABELS[t]}
+            {getTabLabel(t, businessType)}
           </button>
         ))}
       </div>
