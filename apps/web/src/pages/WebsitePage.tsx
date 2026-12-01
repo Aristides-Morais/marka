@@ -42,7 +42,7 @@ export default function WebsitePage() {
         const publishedContent = site?.isPublished && site.content ? site.content : null;
         setExperience((b as any)?.theme?.animation?.experience || (site?.content as any)?.animations?.experience || "classic");
         setAnimCfg({ ...((site?.content as any)?.animations || {}), ...((b as any)?.theme?.animation || {}) });
-        setContent(mergeWithDefaults(publishedContent, sector, b.name));
+                setContent(mergeWithDefaults(publishedContent, sector, b.name, resolveType(b)));
         setProducts(Array.isArray(p) ? p : []);
         setServices(Array.isArray(s) ? s : []);
       } catch (error) {
@@ -74,7 +74,9 @@ export default function WebsitePage() {
   const listLink = isRestaurant ? "cardapio" : bType === "boutique" ? "loja" : "servicos";
   const listLabel = isRestaurant ? "Ver Cardápio Digital" : bType === "boutique" ? "Ver a Loja" : "Ver Serviços";
   const listTitle = isRestaurant ? "Cardápio Digital" : bType === "boutique" ? "Loja" : "Serviços";
-  const gallery: string[] = Array.isArray((content as any).gallery) ? (content as any).gallery : [];
+  const gallery: string[] = (Array.isArray((content as any).gallery) ? (content as any).gallery : [])
+  .map((it: any) => (typeof it === "string" ? it : it?.image || it?.after || ""))
+  .filter(Boolean);
   const isCinema = safeExperience === "scroll-cinema";
   const frameUrl = String(animCfg.framesUrl || "");
   const frameCount = Number(animCfg.framesCount || 0);
@@ -92,7 +94,7 @@ export default function WebsitePage() {
 
       <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative h-[100svh] overflow-hidden pt-20"}>
         <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : isCinema ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
-          <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={gallery?.[0]} experience={safeExperience} frameUrl={frameUrl} frameCount={frameCount} images={gallery} />
+          <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={(content as any).heroImage || gallery?.[0]} experience={safeExperience} frameUrl={frameUrl} frameCount={frameCount} images={gallery} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 pointer-events-none" />
           <div className="relative z-10 text-center px-6 max-w-4xl mx-auto flex flex-col items-center justify-center h-full pb-10">
             <p className="text-xs md:text-sm font-bold tracking-[0.3em] uppercase text-white/80 mb-4 md:mb-6 mt-10">Bem-vindo ao {business.name}</p>
@@ -171,7 +173,7 @@ export default function WebsitePage() {
         </section>
       )}
 
-      <section id="galeria" className="bg-[#1a1412] py-16">
+      {gallery.length > 0 && (<section id="galeria" className="bg-[#1a1412] py-16">
         <div className="container mx-auto max-w-6xl px-6">
           <div className="text-center mb-12">
             <h2 className="font-serif text-4xl md:text-5xl text-white">Momentos</h2>
@@ -187,7 +189,7 @@ export default function WebsitePage() {
         ) : (
           <Gallery3D images={gallery || []} primary={primary} secondary={secondary} experience={safeExperience} />
         )}
-      </section>
+      </section>)}
 
       <footer id="contactos" className="bg-[#1a1412] text-white py-20 px-6">
         <div className="container mx-auto max-w-6xl grid md:grid-cols-3 gap-12">

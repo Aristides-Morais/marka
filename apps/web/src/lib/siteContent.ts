@@ -92,14 +92,44 @@ const DEFAULT_CONTENT: Record<Sector, SiteContent> = {
   services: { heroTitle: "Soluções para o Seu Negócio", heroSubtitle: "Consultoria e serviços profissionais.", aboutTitle: "Sobre Nós", aboutText: "Experiência ao seu serviço.", servicesTitle: "Serviços" },
   general: { heroTitle: "Bem-vindo", heroSubtitle: "Conheça a nossa oferta.", aboutTitle: "Sobre Nós", aboutText: "Feito a pensar em si.", servicesTitle: "Oferta" }
 };
+// Conteúdo padrão por TIPO de negócio (sobrepõe o do setor)
+const TYPE_DEFAULTS: Record<string, SiteContent> = {
+  tatuador: {
+    heroTitle: "Arte Que Fica Na Pele",
+    heroSubtitle: "Tatuagens autorais, feitas com técnica, higiene e respeito pela sua ideia. Peça o seu orçamento.",
+    buttonText: "Pedir Orçamento",
+    aboutTitle: "O Nosso Estúdio",
+    aboutText: "Somos um estúdio dedicado à tatuagem autoral. Ouvimos a sua ideia, desenhamos consigo e executamos com material descartável e esterilizado, num ambiente seguro e confortável.",
+    servicesTitle: "Estilos",
+    services: [
+      { name: "Realismo", desc: "Retratos e imagens com detalhe e profundidade.", price: "Sob consulta" },
+      { name: "Blackwork", desc: "Preto sólido, contraste forte e desenhos gráficos.", price: "Sob consulta" },
+      { name: "Fine Line", desc: "Traço fino e delicado, ideal para peças minimalistas.", price: "Sob consulta" },
+      { name: "Old School", desc: "Linhas grossas, cores vivas e motivos clássicos.", price: "Sob consulta" },
+      { name: "Tribal", desc: "Formas e padrões inspirados em tradições ancestrais.", price: "Sob consulta" },
+      { name: "Lettering", desc: "Frases e nomes com caligrafia desenhada à medida.", price: "Sob consulta" },
+      { name: "Cobertura", desc: "Renovação e cobertura de tatuagens antigas.", price: "Sob consulta" },
+    ],
+    faq: [
+      { q: "Como cuidar da tatuagem nas primeiras 24 horas?", a: "Mantenha a película ou o penso durante o tempo que o tatuador indicar. Depois lave com água e sabão neutro e seque com papel limpo, sem esfregar." },
+      { q: "Que creme devo usar?", a: "Aplique uma camada fina do creme cicatrizante recomendado pelo estúdio, 2 a 3 vezes ao dia. Sem exagerar na quantidade." },
+      { q: "Posso ir à praia, à piscina ou apanhar sol?", a: "Evite sol direto, mar e piscina nas primeiras 2 a 3 semanas. Depois use sempre protetor solar na tatuagem." },
+      { q: "É normal descascar e ter comichão?", a: "Sim, é normal nos primeiros dias. Não arranque as crostas e não coce." },
+      { q: "Quando devo procurar ajuda?", a: "Se a vermelhidão aumentar, ou se houver inchaço, pus, calor intenso ou febre, procure um médico e avise o estúdio." },
+      { q: "Como funciona o depósito?", a: "Para reservar a sessão pedimos um depósito, que é descontado do valor final. Combinamos o valor e a forma de pagamento pelo WhatsApp." },
+      { q: "Quanto custa uma tatuagem?", a: "Depende do tamanho, da zona do corpo e do detalhe. O preço pode ser por tamanho, por hora ou sob consulta. Peça o seu orçamento." },
+    ],
+  },
+};
 
-export function mergeWithDefaults(raw: SiteContent | null, sector: Sector, businessName: string): SiteContent {
+export function mergeWithDefaults(raw: SiteContent | null, sector: Sector, businessName: string, typeKey?: string): SiteContent {
   // Força o setor food para o Alive para garantir o design correto
   const isAlive = businessName.toLowerCase().includes("alive");
   const finalSector = isAlive ? "food" : sector;
   
   const defaults = DEFAULT_CONTENT[finalSector] || DEFAULT_CONTENT.general;
-  const finalContent = { ...defaults };
+  const byType = !isAlive && typeKey ? TYPE_DEFAULTS[typeKey] : undefined;
+  const finalContent: SiteContent = { ...defaults, ...(byType || {}) };
 
   // Só aceita texto do Super Admin se for válido
   if (raw?.heroTitle && raw.heroTitle.length > 10 && raw.heroTitle !== "ESTAMOS VIVOS" && raw.heroTitle !== "Elegância Que Define Você") {
@@ -114,10 +144,19 @@ export function mergeWithDefaults(raw: SiteContent | null, sector: Sector, busin
   
     if (raw?.services && raw.services.length > 0) finalContent.services = raw.services;
 
+  // Negócios que não são o Alive: tudo o que o Super Admin guardou passa a valer
+  if (!isAlive && raw) {
+    for (const [k, v] of Object.entries(raw)) {
+      if (v === undefined || v === null || v === "") continue;
+      if (Array.isArray(v) && v.length === 0) continue;
+      (finalContent as any)[k] = v;
+    }
+  }
+
     // GALERIA: Super Admin manda sempre. Só usa default se o Admin não tiver fotos.
   if (raw?.gallery && raw.gallery.length > 0) {
     finalContent.gallery = raw.gallery;
-  } else if (!finalContent.gallery || finalContent.gallery.length === 0) {
+    } else if ((!finalContent.gallery || finalContent.gallery.length === 0) && finalSector === "food") {
     finalContent.gallery = [
       "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=80", // Mesa posta
       "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80",  // Prato de carne

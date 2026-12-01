@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
+import { resolveType } from "../../lib/businessTypes";
 import {
   detectSector,
   mergeWithDefaults,
@@ -97,9 +98,9 @@ export function usePublicSite() {
     [business?.type, business?.template]
   );
 
-  const content = useMemo(
-    () => mergeWithDefaults(rawContent, sector, business?.name || ""),
-    [rawContent, sector, business?.name]
+    const content = useMemo(
+    () => mergeWithDefaults(rawContent, sector, business?.name || "", business ? resolveType(business) : undefined),
+    [rawContent, sector, business]
   );
 
   const primary =

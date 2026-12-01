@@ -12,7 +12,10 @@ type Experience =
   | "fade-up"
   | "zoom-hero"
   | "slide-cards"
-  | "parallax-forte";
+  |  "parallax-forte"
+  | "scroll-cinema"
+  | "scroll-story"
+  | "product-switcher";
 
 type Props = {
   settings?: Record<string, unknown> | null;
@@ -58,6 +61,9 @@ function readSettings(value?: Record<string, unknown> | null): AnimationSettings
     "zoom-hero",
     "slide-cards",
     "parallax-forte",
+    "scroll-cinema",
+    "scroll-story",
+    "product-switcher",
   ];
   const requestedExperience = String(source.experience || DEFAULTS.experience) as Experience;
   const intensity = String(source.intensity || "normal");
@@ -139,6 +145,12 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
       .site-animation-root[data-site-experience="parallax-forte"] [data-site-scene] img { transition: transform 800ms ease; transform: scale(1.2); }
       .site-animation-root[data-site-intensity="subtle"] [data-site-reveal] { transform: translateY(12px); }
       .site-animation-root[data-site-intensity="bold"] [data-site-reveal] { transform: translateY(48px); }
+            /* SCROLL STORY / SCROLL CINEMA: títulos que sobem + barra de progresso */
+      .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) [data-site-reveal] { transform: translate3d(0, 64px, 0); }
+      .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) [data-site-reveal].is-site-visible { transform: none; opacity: 1; }
+      .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) :is(h1,h2)[data-site-reveal] { transform: translate3d(0, 90px, 0) scale(.98); transition-duration: calc(var(--site-duration, 800ms) * 1.4); }
+      .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) :is(h1,h2)[data-site-reveal].is-site-visible { transform: none; }
+      .marka-story-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 120; background: var(--marka-primary, #B99A75); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
       /* Paleta flutuante da color-theme */
       .marka-color-palette { position: fixed; bottom: 88px; right: 16px; z-index: 90; display: flex; gap: 8px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); padding: 8px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
       .marka-color-palette button { width: 28px; height: 28px; border-radius: 999px; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,.2); cursor: pointer; }
@@ -232,6 +244,64 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
       // NÃO apagar dataset aqui - senão volta a classic entre renders
     };
   }, [config, preview]);
+    // SCROLL STORY / CINEMA: títulos que sobem em todas as páginas + barra de progresso
+  useEffect(() => {
+    if (config.experience !== "scroll-story" && config.experience !== "scroll-cinema") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!config.enabled || reduced) return;
+    const root =
+      document.querySelector<HTMLElement>(".site-animation-root") ||
+      document.querySelector<HTMLElement>("main");
+    if (!root) return;
+
+    const bar = document.createElement("div");
+    bar.className = "marka-story-progress";
+    document.body.appendChild(bar);
+
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("is-site-visible"); io.unobserve(e.target); }
+      }),
+      { threshold: 0.15 }
+    );
+
+    // Também apanha o conteúdo que só aparece depois de carregar
+    const scan = () => {
+      root.querySelectorAll<HTMLElement>("h1, h2").forEach((el) => {
+        if (el.dataset.storyDone) return;
+        el.dataset.storyDone = "true";
+        el.setAttribute("data-site-reveal", "true");
+        io.observe(el);
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(root, { childList: true, subtree: true });
+
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    return () => {
+      mo.disconnect();
+      io.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      bar.remove();
+      root.querySelectorAll<HTMLElement>("[data-story-done]").forEach((el) => {
+        el.removeAttribute("data-story-done");
+        el.removeAttribute("data-site-reveal");
+        el.classList.remove("is-site-visible");
+      });
+    };
+  }, [config]);
 
   return null;
 }

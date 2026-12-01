@@ -68,7 +68,11 @@ export default function GlobalSiteLayout() {
   const animFromTheme: any = theme?.animation || theme?.animations || {};
 
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-  const experience = isMobile ? "classic" : (animFromContent.experience || "classic");
+    const NEW_EXP = ["scroll-cinema", "scroll-story", "product-switcher"];
+  const pickedExp = NEW_EXP.includes(animFromTheme.experience)
+    ? animFromTheme.experience
+    : (animFromContent.experience || animFromTheme.experience || "classic");
+  const experience = isMobile ? "classic" : pickedExp;
   const intensity = animFromContent.intensity || animFromTheme.intensity || "normal";
   const enabled = isMobile ? false : (animFromContent.enabled ?? animFromTheme.enabled ?? true);
   const duration = animFromContent.duration || animFromTheme.duration || 800;

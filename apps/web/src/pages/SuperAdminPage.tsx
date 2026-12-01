@@ -99,6 +99,8 @@ const animationOptions = [
   ["slide-cards","Slide Cards - Entra de lado"],
   ["parallax-forte","Parallax Forte"],
   ["scroll-cinema","Scroll Cinema - Vídeo controlado pelo scroll"],
+  ["scroll-story","Scroll Story - Títulos que sobem e barra de progresso"],
+  ["product-switcher","Produto Seletor - Imagens com troca de cor"],
   ["product-switcher","Produto Seletor - Imagens com troca de cor"],
 ];
 
