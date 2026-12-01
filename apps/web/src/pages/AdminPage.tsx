@@ -49,8 +49,20 @@ export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [hours, setHours] = useState({ openTime: "08:00", closeTime: "18:00" });
   const [businessData, setBusinessData] = useState({
-    name: "", logoUrl: "", primaryColor: "#1A4D2E", phone: "", iban: "", expressNumber: "", bankName: "", feedbackPhone: "", address: "",
-  });
+  name: "",
+  logoUrl: "",
+  primaryColor: "#1A4D2E",
+  phone: "",
+  whatsapp: "",
+  email: "",
+  instagram: "",
+  facebook: "",
+  iban: "",
+  expressNumber: "",
+  bankName: "",
+  feedbackPhone: "",
+  address: "",
+});
   const [formData, setFormData] = useState({ name: "", durationMin: "30", price: "" });
   const [productData, setProductData] = useState(EMPTY_PRODUCT);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -95,16 +107,20 @@ export default function AdminPage() {
       setHours(resHours);
       setProducts(resProducts);
       setBusinessData({
-        name: resBusiness.name,
-        logoUrl: resBusiness.logoUrl || "",
-        primaryColor: resBusiness.primaryColor,
-        phone: resBusiness.phone || "",
-        iban: resBusiness.iban || "",
-        expressNumber: resBusiness.expressNumber || "",
-        bankName: resBusiness.bankName || "",
-        feedbackPhone: resBusiness.feedbackPhone || "",
-        address: resBusiness.address || "",
-      });
+  name: resBusiness.name,
+  logoUrl: resBusiness.logoUrl || "",
+  primaryColor: resBusiness.primaryColor,
+  phone: resBusiness.phone || "",
+  whatsapp: resBusiness.whatsapp || resBusiness.phone || "",
+  email: resBusiness.email || "",
+  instagram: resBusiness.instagram || "",
+  facebook: resBusiness.facebook || "",
+  iban: resBusiness.iban || "",
+  expressNumber: resBusiness.expressNumber || "",
+  bankName: resBusiness.bankName || "",
+  feedbackPhone: resBusiness.feedbackPhone || "",
+  address: resBusiness.address || "",
+});
       setLogoPreview(resBusiness.logoUrl || null);
       setIsAuthenticated(true);
     } catch {
@@ -630,56 +646,89 @@ export default function AdminPage() {
           <div className="bg-white p-6 rounded-2xl border max-w-lg shadow-sm">
             <h2 className="font-bold text-lg mb-4">Perfil do Negócio</h2>
             <form onSubmit={handleUpdateProfile} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Nome</label>
-                <input type="text" required value={businessData.name} onChange={(e) => setBusinessData({ ...businessData, name: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
+              {/* ===== CONTACTOS - APARECE EM TODOS OS NEGÓCIOS ===== */}
+<div className="border rounded-xl p-4 space-y-4 bg-zinc-50">
+  <h3 className="font-bold text-sm">Contactos & WhatsApp</h3>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">WhatsApp Principal *</label>
+    <input
+      type="text"
+      value={businessData.whatsapp}
+      onChange={(e) => setBusinessData({ ...businessData, whatsapp: e.target.value })}
+      placeholder="Ex: 923 000 000"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+    <p className="text-xs text-zinc-500 mt-1">É este número que aparece no botão flutuante do WhatsApp no site.</p>
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">Telefone / Ligar</label>
+    <input
+      type="text"
+      value={businessData.phone}
+      onChange={(e) => setBusinessData({ ...businessData, phone: e.target.value })}
+      placeholder="Ex: 923 000 000"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">WhatsApp de Reclamações / Feedback</label>
+    <input
+      type="text"
+      value={businessData.feedbackPhone}
+      onChange={(e) => setBusinessData({ ...businessData, feedbackPhone: e.target.value })}
+      placeholder="Ex: 923 000 000"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">Email</label>
+    <input
+      type="email"
+      value={businessData.email}
+      onChange={(e) => setBusinessData({ ...businessData, email: e.target.value })}
+      placeholder="Ex: ola@alive.co.ao"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">Morada</label>
+    <input
+      type="text"
+      value={businessData.address}
+      onChange={(e) => setBusinessData({ ...businessData, address: e.target.value })}
+      placeholder="Ex: Talatona, Luanda"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">Instagram</label>
+    <input
+      type="text"
+      value={businessData.instagram}
+      onChange={(e) => setBusinessData({ ...businessData, instagram: e.target.value })}
+      placeholder="Ex: https://instagram.com/alive.luanda"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
+  </div>
+
+  <div>
+    <label className="block text-sm font-medium mb-1">Facebook</label>
+    <input
+      type="text"
+      value={businessData.facebook}
+      onChange={(e) => setBusinessData({ ...businessData, facebook: e.target.value })}
+      placeholder="Ex: https://facebook.com/alive.luanda"
+      className="w-full border rounded-lg px-3 py-2 bg-white"
+    />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Morada</label>
-                <input type="text" value={businessData.address} onChange={(e) => setBusinessData({ ...businessData, address: e.target.value })} placeholder="Ex: Talatona, Luanda" className="w-full border rounded-lg px-3 py-2" />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Logo do Negócio</label>
-                <input type="file" accept="image/*" onChange={handleLogoChange} className="w-full text-sm" />
-                {logoPreview && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <img src={logoPreview} className="w-24 h-24 object-cover rounded-full border" />
-                    <button type="button" onClick={handleRemoveLogo} className="text-xs text-red-600 bg-red-50 px-3 py-1.5 rounded-full font-semibold">Remover logo</button>
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Cor Principal</label>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {CORES.map((c) => (
-                    <button type="button" key={c} onClick={() => setBusinessData({ ...businessData, primaryColor: c })} className="w-10 h-10 rounded-full border-2" style={{ backgroundColor: c, borderColor: businessData.primaryColor === c ? "#000" : "#e4e4e7" }} />
-                  ))}
-                </div>
-                <div className="flex items-center gap-3">
-                  <input type="color" value={businessData.primaryColor} onChange={(e) => setBusinessData({ ...businessData, primaryColor: e.target.value })} className="w-12 h-12 rounded cursor-pointer border-0 p-0" />
-                  <span className="text-sm font-mono uppercase">{businessData.primaryColor}</span>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">WhatsApp de Suporte</label>
-                <input type="text" value={businessData.phone} onChange={(e) => setBusinessData({ ...businessData, phone: e.target.value })} placeholder="Ex: 244923000000" className="w-full border rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Nome do Banco</label>
-                <input type="text" value={businessData.bankName} onChange={(e) => setBusinessData({ ...businessData, bankName: e.target.value })} placeholder="Ex: BFA, Atlântico" className="w-full border rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">IBAN</label>
-                <input type="text" value={businessData.iban} onChange={(e) => setBusinessData({ ...businessData, iban: e.target.value })} placeholder="Ex: AO06 0000..." className="w-full border rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Número Express</label>
-                <input type="text" value={businessData.expressNumber} onChange={(e) => setBusinessData({ ...businessData, expressNumber: e.target.value })} placeholder="Ex: 923 111 222" className="w-full border rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">WhatsApp de Reclamações/Feedback</label>
-                <input type="text" value={businessData.feedbackPhone} onChange={(e) => setBusinessData({ ...businessData, feedbackPhone: e.target.value })} placeholder="Ex: 244923000000" className="w-full border rounded-lg px-3 py-2" />
-              </div>
+            
               <button type="submit" disabled={loading || uploading} className="w-full py-2.5 rounded-lg font-semibold" style={{ backgroundColor: primary, color: textOn(primary) }}>
                 {uploading ? "A enviar..." : "Guardar Alterações"}
               </button>
