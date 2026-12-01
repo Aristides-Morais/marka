@@ -79,10 +79,11 @@ export default function GlobalSiteLayout() {
   const stagger = animFromContent.stagger || animFromTheme.stagger || 90;
   const parallax = isMobile ? false : (animFromContent.parallax ?? animFromTheme.parallax ?? true);
   const hover = animFromContent.hover ?? animFromTheme.hover ?? true;
+    const colorFlow = isMobile ? false : Boolean(animFromTheme.colorFlow ?? animFromContent.colorFlow ?? false);
 
-  const settings = useMemo(
-    () => ({ experience, intensity, enabled, duration, stagger, parallax, hover }),
-    [experience, intensity, enabled, duration, stagger, parallax, hover]
+    const settings = useMemo(
+    () => ({ experience, intensity, enabled, duration, stagger, parallax, hover, colorFlow }),
+    [experience, intensity, enabled, duration, stagger, parallax, hover, colorFlow]
   );
 
   // Só decide o tipo depois de a API responder, para não piscar botões errados
@@ -111,7 +112,7 @@ export default function GlobalSiteLayout() {
     `block text-center px-4 py-3 rounded-xl font-bold ${s === "light" ? "bg-white text-black border border-[#EDE6DF]" : "text-white"}`;
 
   return (
-    <div className="site-animation-root">
+        <div className="site-animation-root" style={{ "--site-primary": primary } as any}>
       <SiteAnimationRuntime settings={settings} />
 
       <header className="fixed top-0 left-0 right-0 z-[90]">

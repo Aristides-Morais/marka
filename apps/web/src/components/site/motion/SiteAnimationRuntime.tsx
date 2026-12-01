@@ -30,6 +30,7 @@ type AnimationSettings = {
   stagger: number;
   parallax: boolean;
   hover: boolean;
+  colorFlow: boolean;
 };
 
 const DEFAULTS: AnimationSettings = {
@@ -40,6 +41,7 @@ const DEFAULTS: AnimationSettings = {
   stagger: 90,
   parallax: true,
   hover: true,
+  colorFlow: false,
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -75,6 +77,7 @@ function readSettings(value?: Record<string, unknown> | null): AnimationSettings
     stagger: clamp(Number(source.stagger ?? 90), 0, 400),
         parallax: requestedExperience === "classic" ? false : source.parallax !== false,
     hover: source.hover !== false,
+    colorFlow: source.colorFlow === true,
   };
 }
 
@@ -299,6 +302,186 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
         el.removeAttribute("data-story-done");
         el.removeAttribute("data-site-reveal");
         el.classList.remove("is-site-visible");
+      });
+    };
+  }, [config]);
+    // MUDANÇA DE COR ENTRE SECÇÕES (só quando o Super Admin ativa)
+  useEffect(() => {
+    if (!config.colorFlow || !config.enabled) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root =
+      document.querySelector<HTMLElement>(".site-animation-root") ||
+      document.querySelector<HTMLElement>("main");
+    if (!root) return;
+
+    type RGBA = [number, number, number, number];
+    const parse = (value: string): RGBA | null => {
+      const m = value.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      if (p.length < 3 || p.some((n) => Number.isNaN(n))) return null;
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+    };
+    const lum = (r: number, g: number, b: number) => {
+      const f = (v: number) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const contrast = (a: number[], b: number[]) => {
+      const l1 = lum(a[0], a[1], a[2]);
+      const l2 = lum(b[0], b[1], b[2]);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const hexToRgb = (hex: string): [number, number, number] | null => {
+      const h = hex.trim().replace("#", "");
+      const f = h.length === 3 ? h.split("").map((x) => x + x).join("") : h;
+      if (!/^[0-9a-fA-F]{6}$/.test(f)) return null;
+      return [parseInt(f.slice(0, 2), 16), parseInt(f.slice(2, 4), 16), parseInt(f.slice(4, 6), 16)];
+    };
+    // versão muito escura da cor principal do negócio
+    const darken = ([r0, g0, b0]: [number, number, number]): [number, number, number] => {
+      const r = r0 / 255, g = g0 / 255, b = b0 / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6;
+      }
+      const L = 0.11;
+      const S = Math.min(0.55, Math.max(0.2, s));
+      const q = L * (1 + S);
+      const p = 2 * L - q;
+      const channel = (t0: number) => {
+        let t = t0;
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [
+        Math.round(channel(h + 1 / 3) * 255),
+        Math.round(channel(h) * 255),
+        Math.round(channel(h - 1 / 3) * 255),
+      ];
+    };
+
+    const primaryRgb: [number, number, number] =
+      hexToRgb(getComputedStyle(root).getPropertyValue("--site-primary")) || [81, 38, 56];
+    const dark = darken(primaryRgb);
+    root.style.setProperty("--tone-dark-bg", `rgb(${dark.join(",")})`);
+    root.style.setProperty("--tone-fg", "#F4EEE6");
+    root.style.setProperty("--tone-fg-soft", "rgba(244,238,230,.8)");
+
+    const style = document.createElement("style");
+    style.dataset.siteToneRuntime = "true";
+    style.textContent = `
+      .site-animation-root .tone-section { transition: opacity var(--site-duration, 800ms) cubic-bezier(.2,.7,.2,1), transform var(--site-duration, 800ms) cubic-bezier(.2,.7,.2,1), background-color 900ms ease; }
+      .site-animation-root .tone-section.tone-on { background-color: var(--tone-dark-bg) !important; }
+      .site-animation-root .tone-section .tone-fg { transition: color 900ms ease; }
+      .site-animation-root .tone-section.tone-on .tone-fg { color: var(--tone-fg-soft) !important; }
+      .site-animation-root .tone-section.tone-on .tone-fg-head { color: var(--tone-fg) !important; }
+    `;
+    document.head.appendChild(style);
+
+    const TAGS = new Set(["H1","H2","H3","H4","H5","H6","P","LI","SPAN","SMALL","LABEL","BLOCKQUOTE","DT","DD","FIGCAPTION","A","STRONG","EM","B"]);
+    const isText = (el: HTMLElement) =>
+      TAGS.has(el.tagName) ||
+      (el.tagName === "DIV" && Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim().length > 0));
+
+    const opaqueCache = new Map<Element, boolean>();
+    const hasOwnBg = (el: Element) => {
+      const cached = opaqueCache.get(el);
+      if (cached !== undefined) return cached;
+      const cs = getComputedStyle(el);
+      const c = parse(cs.backgroundColor);
+      const result = Boolean((c && c[3] > 0.5) || (cs.backgroundImage && cs.backgroundImage !== "none"));
+      opaqueCache.set(el, result);
+      return result;
+    };
+
+    // Marca só o texto que está directamente sobre o fundo da secção (não o que está em cartões ou botões)
+    const classify = (section: HTMLElement) => {
+      section.querySelectorAll<HTMLElement>("*").forEach((el) => {
+        if (el.dataset.toneChecked === "1" || !isText(el)) return;
+        el.dataset.toneChecked = "1";
+        let node: HTMLElement | null = el;
+        while (node && node !== section) {
+          if (hasOwnBg(node)) return;
+          node = node.parentElement;
+        }
+        // cor própria (ex.: cor da marca): só muda se ficar ilegível no escuro
+        const own = el.style.color ? parse(getComputedStyle(el).color) : null;
+        if (own && contrast(own, dark) >= 3) return;
+        el.classList.add("tone-fg");
+        if (/^H[1-6]$/.test(el.tagName)) el.classList.add("tone-fg-head");
+      });
+    };
+
+    const eligible = (s: HTMLElement, index: number) => {
+      if (index === 0) return false; // a 1.ª secção (herói) nunca muda
+      if (s.offsetHeight > window.innerHeight * 1.8) return false; // heróis longos / sticky
+      const cs = getComputedStyle(s);
+      if (cs.backgroundImage && cs.backgroundImage !== "none") return false;
+      const bg = parse(cs.backgroundColor);
+      if (bg && bg[3] > 0.9 && lum(bg[0], bg[1], bg[2]) < 0.12) return false; // já é escura
+      if (s.querySelector("canvas, video, iframe")) return false;
+      for (const img of Array.from(s.querySelectorAll("img"))) {
+        if (getComputedStyle(img).position === "absolute") return false; // foto de fundo
+      }
+      return true;
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => (e.target as HTMLElement).classList.toggle("tone-on", e.isIntersecting)),
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 }
+    );
+
+    const scan = () => {
+      Array.from(root.querySelectorAll<HTMLElement>("main > section")).forEach((s, i) => {
+        if (s.dataset.toneReady === "1") {
+          if (s.classList.contains("tone-section")) classify(s);
+          return;
+        }
+        s.dataset.toneReady = "1";
+        if (!eligible(s, i)) return;
+        s.classList.add("tone-section");
+        io.observe(s);
+        classify(s);
+      });
+    };
+
+    scan();
+    let timer = 0;
+    const mo = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(scan, 250);
+    });
+    mo.observe(root, { childList: true, subtree: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      mo.disconnect();
+      io.disconnect();
+      style.remove();
+      root.style.removeProperty("--tone-dark-bg");
+      root.style.removeProperty("--tone-fg");
+      root.style.removeProperty("--tone-fg-soft");
+      root.querySelectorAll<HTMLElement>(".tone-section").forEach((el) => {
+        el.classList.remove("tone-section", "tone-on");
+        delete el.dataset.toneReady;
+      });
+      root.querySelectorAll<HTMLElement>("[data-tone-checked]").forEach((el) => {
+        el.classList.remove("tone-fg", "tone-fg-head");
+        delete el.dataset.toneChecked;
       });
     };
   }, [config]);

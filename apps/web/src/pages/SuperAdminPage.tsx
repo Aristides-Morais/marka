@@ -34,6 +34,7 @@ type BusinessForm = {
   immersiveZoom: number;
   framesUrl: string;
   framesCount: number;
+  animationColorFlow: boolean;
 };
 
 const initialForm: BusinessForm = {
@@ -53,6 +54,7 @@ const initialForm: BusinessForm = {
   immersiveZoom: 1.2,
   framesUrl: "",
   framesCount: 120,
+animationColorFlow: false,
 };
 
 const businessTypes = [
@@ -162,6 +164,7 @@ export default function SuperAdminPage() {
       immersiveZoom: business.theme?.animation?.immersiveZoom || 1.2,
             framesUrl: business.theme?.animation?.framesUrl || "",
       framesCount: business.theme?.animation?.framesCount || 120,
+      animationColorFlow: business.theme?.animation?.colorFlow ?? false,
     });
     setError(""); setShowCreate(true);
   }
@@ -174,7 +177,7 @@ export default function SuperAdminPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault(); setLoading(true); setError("");
-        const animationPayload = { enabled: form.animationEnabled, experience: form.animationExperience, intensity: form.animationIntensity, duration: 800, stagger: 90, parallax: form.animationExperience !== "classic" && form.animationExperience !== "imersivo", hover: true, immersiveSpeed: form.immersiveSpeed, immersiveZoom: form.immersiveZoom, framesUrl: form.framesUrl, framesCount: form.framesCount};
+        const animationPayload = { enabled: form.animationEnabled, experience: form.animationExperience, intensity: form.animationIntensity, duration: 800, stagger: 90, parallax: form.animationExperience !== "classic" && form.animationExperience !== "imersivo", hover: true, immersiveSpeed: form.immersiveSpeed, immersiveZoom: form.immersiveZoom, framesUrl: form.framesUrl, framesCount: form.framesCount, colorFlow: form.animationColorFlow};
     try {
       if (editingId) {
         await apiFetch(`/api/v1/super-admin/businesses/${editingId}`, {
@@ -239,7 +242,20 @@ export default function SuperAdminPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div><label className="block text-xs text-zinc-400 mb-2">Animação</label><select value={form.animationExperience} onChange={(e) => setForm({ ...form, animationExperience: e.target.value })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm">{animationOptions.map(([v, l]) => (<option key={v} value={v}>{l}</option>))}</select></div>
                   <div><label className="block text-xs text-zinc-400 mb-2">Intensidade</label><select value={form.animationIntensity} onChange={(e) => setForm({ ...form, animationIntensity: e.target.value })} className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm"><option value="subtle">Suave</option><option value="normal">Normal</option><option value="bold">Forte</option></select></div>
-
+                                    <label className="md:col-span-3 flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+                    <span>
+                      <span className="block text-sm font-semibold text-white">Mudança de cor entre secções</span>
+                      <span className="block text-xs text-zinc-400 mt-1">
+                        As secções ficam escuras ao chegarem ao meio do ecrã (só no computador). Funciona com qualquer animação.
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={form.animationColorFlow}
+                      onChange={(e) => setForm({ ...form, animationColorFlow: e.target.checked })}
+                      className="h-5 w-5 accent-emerald-500"
+                    />
+                  </label>
                   {form.animationExperience === "imersivo" && (
                     <div className="md:col-span-3 grid grid-cols-2 gap-4 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <div><label className="block text-xs text-zinc-400 mb-2">Velocidade Imersivo - quanto mais alto, mais preso ({form.immersiveSpeed})</label><input type="range" min="1" max="3" step="0.5" value={form.immersiveSpeed} onChange={(e) => setForm({ ...form, immersiveSpeed: Number(e.target.value) })} className="w-full" /></div>

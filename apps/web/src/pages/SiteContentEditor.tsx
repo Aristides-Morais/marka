@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
+import ImageUploader from "../components/admin/ImageUploader";
+
+const MAX_GALLERY = 40;
 
 type Props = {
   business: {
@@ -534,6 +537,41 @@ export default function SiteContentEditor({
 
   const identity = getIdentity();
   const savedPalettes = getSavedPalettes();
+    const galleryItems: unknown[] = Array.isArray(content.gallery) ? (content.gallery as unknown[]) : [];
+
+  function setGallery(next: unknown[]) {
+    setContent((current) => {
+      const updated = { ...current, gallery: next };
+      setJsonText(JSON.stringify(updated, null, 2));
+      return updated;
+    });
+  }
+
+  function addToGallery(urls: string[]) {
+    setContent((current) => {
+      const existing = Array.isArray(current.gallery) ? (current.gallery as unknown[]) : [];
+      const updated = { ...current, gallery: [...existing, ...urls] };
+      setJsonText(JSON.stringify(updated, null, 2));
+      return updated;
+    });
+    setError("");
+    setMessage(`${urls.length} foto(s) adicionada(s). Clique em "Guardar rascunho" e depois em "Publicar site".`);
+  }
+
+  function makeMainPhoto(index: number) {
+    const next = [...galleryItems];
+    const [item] = next.splice(index, 1);
+    next.unshift(item);
+    setGallery(next);
+  }
+
+  function removePhoto(index: number) {
+    setGallery(galleryItems.filter((_, i) => i !== index));
+  }
+
+  function thumbOf(item: any): string {
+    return typeof item === "string" ? item : item?.image || item?.after || item?.before || "";
+  }
 
   function colorValue(key: string, fallback: string) {
     return String(identity[key] || fallback);
@@ -1103,9 +1141,62 @@ export default function SiteContentEditor({
       <input value={String(content[titleKey] || "")} onChange={(e) => updateField(titleKey, e.target.value)} placeholder={`Título - ${label}`} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white" />
       <input value={String(content[subKey] || "")} onChange={(e) => updateField(subKey, e.target.value)} placeholder={`Subtítulo - ${label}`} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white" />
       <input value={String(content[imgKey] || "")} onChange={(e) => updateField(imgKey, e.target.value)} placeholder={`Imagem (URL) - ${label} https://...`} className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-white" />
+            <ImageUploader
+        multiple={false}
+        maxFiles={1}
+        label="Escolher foto do computador"
+        folder={`marka/${business.slug}`}
+        onUploaded={(urls) => updateField(imgKey, urls[0])}
+      />
     </div>
   ))}
 </section>
+              {/* GALERIA DE FOTOS */}
+              <section className="rounded-2xl border border-zinc-700 bg-zinc-950 p-5 md:p-6 space-y-4 mt-6">
+                <div>
+                  <h2 className="text-xl font-bold text-white">Galeria de fotos</h2>
+                  <p className="text-sm text-zinc-400 mt-2">
+                    Escolha várias fotos do computador de uma só vez (até {MAX_GALLERY} no total). A primeira é a foto principal do site.
+                  </p>
+                </div>
+
+                <ImageUploader
+                  folder={`marka/${business.slug}`}
+                  maxFiles={MAX_GALLERY - galleryItems.length}
+                  onUploaded={addToGallery}
+                />
+
+                {galleryItems.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                    {galleryItems.map((item, index) => (
+                      <div key={index} className="relative rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900">
+                        {thumbOf(item) ? (
+                          <img src={thumbOf(item)} alt="" className="h-28 w-full object-cover" />
+                        ) : (
+                          <div className="h-28 grid place-items-center text-xs text-zinc-500">Sem imagem</div>
+                        )}
+                        {index === 0 && (
+                          <span className="absolute left-2 top-2 text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                            Principal
+                          </span>
+                        )}
+                        <div className="flex justify-between p-2 text-xs">
+                          {index !== 0 ? (
+                            <button type="button" onClick={() => makeMainPhoto(index)} className="text-emerald-400 hover:text-emerald-300">
+                              Tornar principal
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <button type="button" onClick={() => removePhoto(index)} className="text-red-400 hover:text-red-300">
+                            Remover
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
 
               {/* CONTEÚDO DO WEBSITE */}
 
@@ -1163,11 +1254,21 @@ export default function SiteContentEditor({
                   <input
                     value={String(content.heroImage || "")}
                     onChange={(e) =>
+                      
                       updateField("heroImage", e.target.value)
                     }
                     placeholder="https://..."
                     className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 text-white"
                   />
+                                    <div className="mt-2">
+                    <ImageUploader
+                      multiple={false}
+                      maxFiles={1}
+                      label="Escolher foto do computador"
+                      folder={`marka/${business.slug}`}
+                      onUploaded={(urls) => updateField("heroImage", urls[0])}
+                    />
+                  </div>
                 </div>
 
                 <div className="md:col-span-2">
