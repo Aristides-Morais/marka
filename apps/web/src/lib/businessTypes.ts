@@ -1,5 +1,17 @@
 export type BusinessTypeKey = "restaurante" | "salao" | "tatuador" | "clinica" | "boutique" | "ortodontia";
 
+export type AdminConfig = {
+  tabs: ("reservations" | "services" | "store" | "settings" | "appearance" | "profile" | "security")[];
+  storeTitle: string;
+  productWord: string;
+  productPlural: string;
+  categories: string[];
+  subtitle: string;
+  viewLabel: string;
+  viewHref: string;
+  searchPlaceholder: string;
+};
+
 export const BUSINESS_TYPES: Record<BusinessTypeKey, {
   label: string;
   menu: { label: string; href: string }[];
@@ -9,19 +21,19 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
   showTakeaway: boolean;
   showShop: boolean;
   showGalleryLabel: string;
+  admin: AdminConfig;
 }> = {
   restaurante: {
-  label: "Restaurante",
-  menu: [
-    { label: "Início", href: "" },
-    { label: "Sobre", href: "sobre" },
-    { label: "Cardápio Digital", href: "cardapio" },
-    { label: "Galeria", href: "galeria" },
-    { label: "Eventos", href: "eventos" },
-    { label: "Blog", href: "blog" },
-    { label: "Contactos", href: "contactos" },
-  ],
-  // resto igual...
+    label: "Restaurante",
+    menu: [
+      { label: "Início", href: "" },
+      { label: "Sobre", href: "sobre" },
+      { label: "Cardápio Digital", href: "cardapio" },
+      { label: "Galeria", href: "galeria" },
+      { label: "Eventos", href: "eventos" },
+      { label: "Blog", href: "blog" },
+      { label: "Contactos", href: "contactos" },
+    ],
     bookingTitle: "Reserve a sua mesa",
     bookingFields: [
       { key: "nome", label: "Nome completo", type: "text", required: true, placeholder: "Ex: Maria dos Santos" },
@@ -33,6 +45,17 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero reservar mesa:",
     showTakeaway: true, showShop: false, showGalleryLabel: "Galeria - Comida, Ambiente e Eventos",
+    admin: {
+      tabs: ["reservations", "store", "settings", "appearance", "profile", "security"],
+      storeTitle: "Cardápio Digital",
+      productWord: "Prato",
+      productPlural: "Pratos",
+      categories: ["Pratos", "Grelhados", "Entradas", "Bebidas", "Sobremesas", "Pizzas", "Hambúrgueres", "Outros"],
+      subtitle: "Gestão de Reservas e Cardápio Digital.",
+      viewLabel: "Ver Cardápio",
+      viewHref: "cardapio",
+      searchPlaceholder: "Pesquisar cliente, telefone, prato...",
+    },
   },
   salao: {
     label: "Salão de Beleza",
@@ -57,6 +80,17 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero marcar:",
     showTakeaway: false, showShop: false, showGalleryLabel: "Portfólio - Antes & Depois",
+    admin: {
+      tabs: ["reservations", "services", "settings", "appearance", "profile", "security"],
+      storeTitle: "Loja",
+      productWord: "Produto",
+      productPlural: "Produtos",
+      categories: ["Outros"],
+      subtitle: "Gestão de Reservas e Serviços.",
+      viewLabel: "Ver Site",
+      viewHref: "",
+      searchPlaceholder: "Pesquisar cliente, telefone, serviço...",
+    },
   },
   tatuador: {
     label: "Tatuador / Estúdio",
@@ -83,6 +117,17 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero orçamento de tatuagem:",
     showTakeaway: false, showShop: false, showGalleryLabel: "Portfólio por Estilo",
+    admin: {
+      tabs: ["reservations", "services", "settings", "appearance", "profile", "security"],
+      storeTitle: "Loja",
+      productWord: "Produto",
+      productPlural: "Produtos",
+      categories: ["Outros"],
+      subtitle: "Gestão de Reservas e Serviços.",
+      viewLabel: "Ver Site",
+      viewHref: "",
+      searchPlaceholder: "Pesquisar cliente, telefone, serviço...",
+    },
   },
   clinica: {
     label: "Clínica / Consultório",
@@ -106,6 +151,17 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero marcar consulta:",
     showTakeaway: false, showShop: false, showGalleryLabel: "A Nossa Clínica",
+    admin: {
+      tabs: ["reservations", "services", "settings", "appearance", "profile", "security"],
+      storeTitle: "Loja",
+      productWord: "Produto",
+      productPlural: "Produtos",
+      categories: ["Outros"],
+      subtitle: "Gestão de Reservas e Serviços.",
+      viewLabel: "Ver Site",
+      viewHref: "",
+      searchPlaceholder: "Pesquisar cliente, telefone, serviço...",
+    },
   },
   boutique: {
     label: "Boutique / Loja",
@@ -128,6 +184,17 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero encomendar:",
     showTakeaway: false, showShop: true, showGalleryLabel: "Coleção",
+    admin: {
+      tabs: ["store", "settings", "appearance", "profile", "security"],
+      storeTitle: "Loja",
+      productWord: "Produto",
+      productPlural: "Produtos",
+      categories: ["Ténis", "Sapatos", "Vestidos", "Calças", "Camisas", "Acessórios", "Conjuntos", "Outros"],
+      subtitle: "Gestão da Loja e Produtos.",
+      viewLabel: "Ver Loja",
+      viewHref: "loja",
+      searchPlaceholder: "Pesquisar cliente, telefone, encomenda...",
+    },
   },
   ortodontia: {
     label: "Ortodontia / Placas Dentárias",
@@ -152,21 +219,30 @@ export const BUSINESS_TYPES: Record<BusinessTypeKey, {
     ],
     whatsappIntro: "Olá! Quero avaliação ortodôntica:",
     showTakeaway: false, showShop: false, showGalleryLabel: "Antes & Depois",
+    admin: {
+      tabs: ["reservations", "services", "settings", "appearance", "profile", "security"],
+      storeTitle: "Loja",
+      productWord: "Produto",
+      productPlural: "Produtos",
+      categories: ["Outros"],
+      subtitle: "Gestão de Reservas e Serviços.",
+      viewLabel: "Ver Site",
+      viewHref: "",
+      searchPlaceholder: "Pesquisar cliente, telefone, serviço...",
+    },
   },
 };
 
 export function normalizeType(raw: string): BusinessTypeKey {
   const v = (raw || "").toLowerCase();
-  // tatuador e ortodontia primeiro: o template "beleza" não os pode transformar em salão
   if (v.includes("tatu") || v.includes("tattoo") || v.includes("estudio")) return "tatuador";
   if (v.includes("ortodont") || v.includes("placa") || v.includes("dental") || v.includes("dent")) return "ortodontia";
   if (v.includes("salao") || v.includes("beleza") || v.includes("cabeleireiro") || v.includes("barbear")) return "salao";
   if (v.includes("clinica") || v.includes("consultorio") || v.includes("medico") || v.includes("saude")) return "clinica";
-  if (v.includes("boutique") || v.includes("loja") || v.includes("comercio") || v.includes("shop") || v.includes("moda")) return "boutique";
-  return "restaurante"; // default
+  if (v.includes("boutique") || v.includes("loja") || v.includes("comercio") || v.includes("shop") || v.includes("moda") || v.includes("tenis") || v.includes("tenis") || v.includes("roupa") || v.includes("calcado")) return "boutique";
+  return "restaurante";
 }
 
-// Se o nome tiver Restaurante, força restaurante mesmo que o tipo seja "loja comercio"
 export function resolveType(business: any): BusinessTypeKey {
   const name = `${business?.name || ""}`.toLowerCase();
   if (name.includes("restaur") || name.includes("lounge")) return "restaurante";
@@ -174,6 +250,6 @@ export function resolveType(business: any): BusinessTypeKey {
   if (name.includes("ortodont") || name.includes("placa")) return "ortodontia";
   if (name.includes("clinica")) return "clinica";
   if (name.includes("salao") || name.includes("beleza")) return "salao";
-  if (name.includes("boutique")) return "boutique";
+  if (name.includes("boutique") || name.includes("tenis") || name.includes("tenis") || name.includes("loja") || name.includes("moda")) return "boutique";
   return normalizeType(`${business?.type || ""} ${business?.category || ""} ${business?.template || ""}`);
 }
