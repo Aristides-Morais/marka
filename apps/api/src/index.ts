@@ -34,6 +34,18 @@ app.get("/api/v1/health", (_req, res) => {
 });
 
 // Rotas centrais do Super Admin, sem middleware de tenant.
+import rateLimit from "express-rate-limit";
+
+const limitMessage = { error: { code: "TOO_MANY_REQUESTS", message: "Demasiados pedidos. Tente novamente daqui a pouco." } };
+const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false, message: limitMessage });
+const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: limitMessage });
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: limitMessage });
+
+app.use("/api/v1", apiLimiter);
+app.use("/api/v1/auth/login", loginLimiter);
+app.use(["/api/v1/reservations", "/api/v1/orders"], (req, res, next) =>
+  req.method === "POST" ? writeLimiter(req, res, next) : next()
+);
 app.use("/api/v1/super-admin", superAdminRouter);
 app.use("/api/v1/super-admin", businessModulesRouter);
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ImageUploader from "./ImageUploader";
 
-type Section = "gallery" | "events" | "location";
+type Section = "gallery" | "events" | "location" | "social";
 type Patch = Record<string, unknown>;
 
 type Props = {
@@ -11,6 +11,7 @@ type Props = {
   theme?: "light" | "dark";
   uploadFn?: (blob: Blob, name: string) => Promise<string>;
   folder?: string;
+    beforeAfter?: boolean;
 };
 
 const MAX_GALLERY = 40;
@@ -18,7 +19,7 @@ const thumbOf = (item: any): string =>
   typeof item === "string" ? item : item?.image || item?.after || item?.before || "";
 const asList = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
-export default function SiteExtrasFields({ content, onChange, sections, theme = "light", uploadFn, folder }: Props) {
+export default function SiteExtrasFields({ content, onChange, sections, theme = "light", uploadFn, folder, beforeAfter = false }: Props) {
   const dark = theme === "dark";
   const [pair, setPair] = useState({ before: "", after: "", title: "" });
 
@@ -43,6 +44,11 @@ export default function SiteExtrasFields({ content, onChange, sections, theme = 
   const gallery = asList(content.gallery);
   const events = asList(content.events);
   const loc: Record<string, any> = content.location && typeof content.location === "object" ? content.location : {};
+  const social: Record<string, any> = content.social && typeof content.social === "object" ? content.social : {};
+  const setSocial = (p: Record<string, any>) =>
+    onChange((cur) => ({
+      social: { ...(cur.social && typeof cur.social === "object" ? cur.social : {}), ...p },
+    }));
 
   // ---------- GALERIA ----------
   const addPhotos = (urls: string[]) =>
@@ -99,6 +105,22 @@ export default function SiteExtrasFields({ content, onChange, sections, theme = 
 
   return (
     <div className="space-y-6">
+              {sections.includes("social") && (
+        <section className={cls.card}>
+          <div>
+            <h3 className={cls.title}>Redes sociais</h3>
+            <p className={cls.muted}>Cole o link ou só o nome de utilizador (ex.: @o_seu_negocio). Aparecem no fim do site.</p>
+          </div>
+          <div>
+            <label className={cls.label}>Instagram</label>
+            <input value={String(social.instagram || "")} onChange={(e) => setSocial({ instagram: e.target.value })} placeholder="https://instagram.com/o-seu-negocio" className={cls.input} />
+          </div>
+          <div>
+            <label className={cls.label}>Facebook</label>
+            <input value={String(social.facebook || "")} onChange={(e) => setSocial({ facebook: e.target.value })} placeholder="https://facebook.com/o-seu-negocio" className={cls.input} />
+          </div>
+        </section>
+      )}
       {sections.includes("gallery") && (
         <section className={cls.card}>
           <div>
@@ -160,7 +182,7 @@ export default function SiteExtrasFields({ content, onChange, sections, theme = 
             </div>
           )}
 
-          <div className={cls.item}>
+          <div className={`${cls.item} ${beforeAfter ? "" : "hidden"}`}>
             <div>
               <h4 className={dark ? "font-bold text-white" : "font-bold text-zinc-900"}>Par Antes &amp; Depois</h4>
               <p className={cls.muted}>Para salão, ortodontia e tatuagens com cobertura. Escolha uma foto de cada.</p>

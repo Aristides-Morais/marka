@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import SiteExtrasFields from "./SiteExtrasFields";
+import { resolveType } from "../../lib/businessTypes";
 
 type Props = {
   slug?: string;
@@ -13,6 +14,14 @@ export default function SiteExtrasEditor({ slug = "", onToast }: Props) {
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+    const [bizType, setBizType] = useState("");
+  useEffect(() => {
+    if (!slug) return;
+    apiFetch<any>("/api/v1/business/info", { skipAuth: true, tenant: slug })
+      .then((b) => setBizType(resolveType(b)))
+      .catch(() => {});
+  }, [slug]);
+  const allowBeforeAfter = ["salao", "ortodontia", "tatuador"].includes(bizType);
 
   useEffect(() => {
     if (!slug) return;
@@ -104,6 +113,7 @@ export default function SiteExtrasEditor({ slug = "", onToast }: Props) {
       <SiteExtrasFields
         theme="light"
         sections={["gallery", "events", "location"]}
+        beforeAfter={allowBeforeAfter}
         content={content}
         uploadFn={uploadFn}
         onChange={(fn) => {
