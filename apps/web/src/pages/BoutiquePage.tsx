@@ -170,7 +170,7 @@ export default function BoutiquePage() {
   const primary = business?.primaryColor || "#512638";
   const businessName = business?.name || "Loja";
   const waNumber = String(business?.phone || business?.whatsapp || "244923000000").replace(/\D/g, "");
-  const instaUrl = socialUrl("instagram", content?.social?.instagram);
+  const instaUrl = socialUrl("instagram", (content?.social?.instagram || business?.instagram));
 
   const categories = useMemo(
     () => ["Todas", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean) as string[]))],

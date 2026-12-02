@@ -5,6 +5,23 @@ import { requireAuth } from "../../middleware/auth.middleware.js";
 
 export const businessRouter = Router();
 
+type Link = { label: string; url: string };
+
+function findLinkUrl(links: unknown, name: string): string | null {
+  const list = Array.isArray(links) ? (links as any[]) : [];
+  const found = list.find((l) => String(l?.label || "").toLowerCase() === name);
+  return found?.url ? String(found.url) : null;
+}
+
+// Aceita @nome, nome ou link completo e devolve sempre um link http(s) seguro
+function toSocialUrl(kind: "instagram" | "facebook", raw?: string | null): string {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  const handle = v.replace(/^@/, "").replace(/^(www\.)?(instagram|facebook)\.com\//i, "");
+  return `https://${kind}.com/${encodeURI(handle)}`;
+}
+
 businessRouter.get("/info", (req, res) => {
   const b = req.business as any;
 
@@ -35,6 +52,8 @@ businessRouter.get("/info", (req, res) => {
     heroSubtitle: b.heroSubtitle ?? null,
     mapsUrl: b.mapsUrl ?? null,
     links: Array.isArray(b.links) ? b.links : [],
+    instagram: findLinkUrl(b.links, "instagram"),
+    facebook: findLinkUrl(b.links, "facebook"),
     theme: b.theme && typeof b.theme === "object" ? b.theme : {},
   });
 });
@@ -43,16 +62,26 @@ const hex = z.string().regex(/^#[0-9A-F]{6}$/i, "Cor inválida");
 const colorOrEmpty = hex.or(z.literal("")).optional();
 const txt = z.string().nullable().optional();
 
+// Links: só http(s), mailto e tel (bloqueia javascript: e semelhantes)
+const safeUrl = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .transform((u) => (/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u.replace(/^\/+/, "")}`))
+  .refine((u) => /^(https?:\/\/|mailto:|tel:)/i.test(u), "O link deve ser http(s), mailto ou tel.");
+
+const urlOrEmpty = z.union([z.literal(""), safeUrl]).nullable().optional();
+
 const linksSchema = z
   .array(
     z.object({
       label: z.string().trim().min(1).max(30),
-      url: z.string().trim().min(1).max(500),
+      url: safeUrl,
     })
   )
   .max(12);
 
-// CORRIGIDO - Agora aceita animação e não apaga o resto
 const animationSchema = z.object({
   enabled: z.boolean().optional(),
   experience: z.enum([
@@ -69,6 +98,7 @@ const animationSchema = z.object({
     "slide-cards",
     "parallax-forte",
     "scroll-cinema",
+    "scroll-story",
     "product-switcher",
   ]).optional(),
   intensity: z.enum(["subtle", "normal", "bold"]).optional(),
@@ -80,6 +110,7 @@ const animationSchema = z.object({
   immersiveZoom: z.number().optional(),
   framesUrl: z.string().optional(),
   framesCount: z.number().optional(),
+  colorFlow: z.boolean().optional(),
 }).passthrough();
 
 const themeSchema = z.object({
@@ -116,7 +147,9 @@ businessRouter.patch("/info", requireAuth, async (req, res, next) => {
       fontFamily: txt,
       heroTitle: txt,
       heroSubtitle: txt,
-      mapsUrl: txt,
+      mapsUrl: urlOrEmpty,
+      instagram: txt,
+      facebook: txt,
       links: linksSchema.nullable().optional(),
       theme: themeSchema.nullable().optional(),
     });
@@ -129,7 +162,7 @@ businessRouter.patch("/info", requireAuth, async (req, res, next) => {
     const theme = (v: string | null | undefined) =>
       v === undefined ? undefined : v || null;
 
-        // CORRIGIDO - Faz merge, não apaga a animação do Super Admin
+    // Faz merge do tema, não apaga a animação do Super Admin
     let finalTheme: any = undefined;
     if (data.theme !== undefined && data.theme !== null) {
       const current: any = (req.business as any)?.theme && typeof (req.business as any).theme === "object"
@@ -149,6 +182,19 @@ businessRouter.patch("/info", requireAuth, async (req, res, next) => {
         finalTheme.animation = current.animation;
       }
     }
+
+    // Instagram e Facebook ficam guardados na lista de links do negócio
+    const currentLinks: Link[] = Array.isArray((req.business as any)?.links) ? (req.business as any).links : [];
+    let nextLinks: Link[] | undefined = data.links === undefined ? undefined : data.links ?? [];
+    if (data.instagram !== undefined || data.facebook !== undefined) {
+      const base: Link[] = nextLinks ?? currentLinks;
+      const ig = data.instagram !== undefined ? toSocialUrl("instagram", data.instagram) : findLinkUrl(base, "instagram") || "";
+      const fb = data.facebook !== undefined ? toSocialUrl("facebook", data.facebook) : findLinkUrl(base, "facebook") || "";
+      nextLinks = base.filter((l) => !["instagram", "facebook"].includes(String(l?.label || "").toLowerCase()));
+      if (ig) nextLinks.push({ label: "Instagram", url: ig });
+      if (fb) nextLinks.push({ label: "Facebook", url: fb });
+    }
+
     const updated = await prisma.business.update({
       where: { id: req.business!.id },
       data: {
@@ -172,7 +218,7 @@ businessRouter.patch("/info", requireAuth, async (req, res, next) => {
         heroTitle: theme(data.heroTitle),
         heroSubtitle: theme(data.heroSubtitle),
         mapsUrl: theme(data.mapsUrl),
-        links: data.links === undefined ? undefined : data.links ?? [],
+        links: nextLinks,
         theme: finalTheme,
       } as any,
     });

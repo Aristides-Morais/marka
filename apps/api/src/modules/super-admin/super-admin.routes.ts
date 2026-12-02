@@ -7,11 +7,6 @@ import { signToken, verifyToken } from "../../lib/jwt.js";
 import { env } from "../../config/env.js";
 import rateLimit from "express-rate-limit";
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-});
-
 export const superAdminRouter = Router();
 
 const superAdminLoginLimiter = rateLimit({
@@ -43,7 +38,7 @@ const templateSchema = z.enum([
   "institucional",
 ]);
 
-// NOVO - As 14 animações que o Super Admin pode escolher
+// As animações que o Super Admin pode escolher
 const animationExperienceSchema = z.enum([
   "classic",
   "store-3d",
@@ -58,6 +53,7 @@ const animationExperienceSchema = z.enum([
   "slide-cards",
   "parallax-forte",
   "scroll-cinema",
+  "scroll-story",
   "product-switcher",
 ]);
 
@@ -73,6 +69,7 @@ const animationSchema = z.object({
   immersiveZoom: z.number().min(1).max(1.5).optional(),
   framesUrl: z.string().max(500).optional(),
   framesCount: z.number().min(2).max(300).optional(),
+  colorFlow: z.boolean().optional(),
 });
 
 const themeSchema = z.object({
@@ -145,7 +142,7 @@ superAdminRouter.patch("/businesses/:id/toggle", requireSuperAdmin, async (req, 
   } catch (err) { next(err); }
 });
 
-// ACTUALIZAR DADOS DO NEGÓCIO - AGORA ACEITA theme.animation
+// ACTUALIZAR DADOS DO NEGÓCIO (o tema é misturado com o existente, não substituído)
 superAdminRouter.patch("/businesses/:id", requireSuperAdmin, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -164,12 +161,28 @@ superAdminRouter.patch("/businesses/:id", requireSuperAdmin, async (req, res, ne
     if (!existing) { res.status(404).json({ error: "Negócio não encontrado." }); return; }
     if (Object.keys(data).length === 0) { res.status(400).json({ error: "Não foram enviados dados para actualizar." }); return; }
 
-    const updated = await prisma.business.update({ where: { id }, data: data as any });
+    const { theme: incomingTheme, ...rest } = data;
+    const updateData: any = { ...rest };
+
+    if (incomingTheme) {
+      const current: any =
+        existing.theme && typeof existing.theme === "object" && !Array.isArray(existing.theme)
+          ? existing.theme
+          : {};
+      const animation = { ...(current.animation || {}), ...((incomingTheme as any).animation || {}) };
+      updateData.theme = {
+        ...current,
+        ...incomingTheme,
+        ...(Object.keys(animation).length > 0 ? { animation } : {}),
+      };
+    }
+
+    const updated = await prisma.business.update({ where: { id }, data: updateData });
     res.json(updated);
   } catch (err) { next(err); }
 });
 
-// CRIAR NEGÓCIO COM WEBSITE, LOJA E RESERVAS - AGORA ACEITA theme.animation
+// CRIAR NEGÓCIO COM WEBSITE, LOJA E RESERVAS
 superAdminRouter.post("/businesses", requireSuperAdmin, async (req, res, next) => {
   try {
     const schema = z.object({
