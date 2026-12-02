@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import SiteNavbar from "../../components/site/SiteNavbar";
 import type { Business } from "./usePublicSite";
-import type { SiteContent } from "../../lib/siteContent";
+import { socialUrl, type SiteContent } from "../../lib/siteContent";
 import { normalizeUrl } from "../../lib/theme";
 import { resolveType } from "../../lib/businessTypes";
 
@@ -31,6 +31,8 @@ export default function SiteLayout({
 
   const type = resolveType(business as any);
   const c = content as any;
+  const instaUrl = socialUrl("instagram", (c.social?.instagram || (business as any).instagram));
+  const faceUrl = socialUrl("facebook", (c.social?.facebook || (business as any).facebook));
 
   // MENU ÚNICO - igual ao SiteNavbar, nunca muda de página para página
   // NÃO usa mais c.menu, porque era isso que fazia o salão herdar o menu do restaurante
@@ -126,6 +128,8 @@ export default function SiteLayout({
                 Ver no mapa
               </a>
             )}
+                        {instaUrl && <a href={instaUrl} target="_blank" rel="noopener noreferrer" style={{ color: secondary, fontSize: 13, display: "block", marginTop: 6 }}>Instagram</a>}
+            {faceUrl && <a href={faceUrl} target="_blank" rel="noopener noreferrer" style={{ color: secondary, fontSize: 13, display: "block", marginTop: 6 }}>Facebook</a>}
           </div>
           <div>
             <div style={{ color: "#fff", fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 12, fontWeight: 600 }}>
