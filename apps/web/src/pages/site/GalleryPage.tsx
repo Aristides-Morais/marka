@@ -36,7 +36,7 @@ export default function GaleriaPage() {
           {filtered.length === 0 ? <p style={{ textAlign: "center", color: "#6b635e" }}>Em breve vamos publicar fotos aqui.</p> : (
             <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
               {filtered.map((item, i) => (
-                <div key={i} className="sl-card" style={{ background: "#fff", border: "1px solid #EDE6DF", overflow: "hidden" }}>
+                <div key={i} className="sl-card" data-gallery-item="true" style={{ ["--i" as any]: i % 6, background: "#fff", border: "1px solid #EDE6DF", overflow: "hidden" }}>
                   <div style={{ height: 260, overflow: "hidden", background: "#f0ebe6" }}>
                     <PhotoEffect src={item.image} alt={item.title} className="w-full h-full object-cover" gallery={filtered.map((x) => x.image)} />
                   </div>

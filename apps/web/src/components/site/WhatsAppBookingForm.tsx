@@ -249,6 +249,9 @@ export default function WhatsAppBookingForm({ business, type, slug }: Props) {
             ))}
 
             {NOTES[type] && <p className="text-xs text-gray-500 bg-[#F8F4EF] rounded-xl p-3">{NOTES[type]}</p>}
+                        <p className="text-xs text-gray-500">
+              Ao enviar, aceita que os seus dados (nome, telefone e detalhes do pedido) sejam usados só para responder a este pedido. Veja a nossa <Link to={`/${slug}/privacidade`} className="underline">Política de Privacidade</Link>.
+            </p>
             {error && <p className="text-sm text-red-600 font-bold">{error}</p>}
 
             <button type="button" onClick={submit} className="w-full py-4 rounded-full text-white font-bold" style={{ background: primary }}>

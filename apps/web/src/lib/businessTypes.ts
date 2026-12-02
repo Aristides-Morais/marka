@@ -243,13 +243,29 @@ export function normalizeType(raw: string): BusinessTypeKey {
   return "restaurante";
 }
 
+function matchType(raw: string): BusinessTypeKey | null {
+  const v = (raw || "").toLowerCase();
+  if (v.includes("tatu") || v.includes("tattoo") || v.includes("estudio")) return "tatuador";
+  if (v.includes("ortodont") || v.includes("placa") || v.includes("dental") || v.includes("dent")) return "ortodontia";
+  if (v.includes("salao") || v.includes("beleza") || v.includes("cabeleireiro") || v.includes("barbear")) return "salao";
+  if (v.includes("clinica") || v.includes("consultorio") || v.includes("medico") || v.includes("saude")) return "clinica";
+  if (v.includes("boutique") || v.includes("loja") || v.includes("comercio") || v.includes("shop") || v.includes("moda")) return "boutique";
+  if (v.includes("restaur") || v.includes("lounge")) return "restaurante";
+  return null;
+}
+
 export function resolveType(business: any): BusinessTypeKey {
   const name = `${business?.name || ""}`.toLowerCase();
+  if (name.includes("alive")) return "restaurante";
+  // 1) a atividade escolhida no Super Admin manda
+  const byActivity = matchType(`${business?.type || ""}`);
+  if (byActivity) return byActivity;
+  // 2) se a atividade não for reconhecida, tenta pelo nome
   if (name.includes("restaur") || name.includes("lounge")) return "restaurante";
   if (name.includes("tatu")) return "tatuador";
   if (name.includes("ortodont") || name.includes("placa")) return "ortodontia";
   if (name.includes("clinica")) return "clinica";
   if (name.includes("salao") || name.includes("beleza")) return "salao";
-  if (name.includes("boutique") || name.includes("tenis") || name.includes("tenis") || name.includes("loja") || name.includes("moda")) return "boutique";
+  if (name.includes("boutique")) return "boutique";
   return normalizeType(`${business?.type || ""} ${business?.category || ""} ${business?.template || ""}`);
 }

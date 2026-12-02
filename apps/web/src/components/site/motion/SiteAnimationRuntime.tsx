@@ -484,5 +484,74 @@ export default function SiteAnimationRuntime({ settings, preview = false }: Prop
     };
   }, [config]);
 
+    // BASE PARA TODOS OS NEGÓCIOS: fotos da galeria e títulos das páginas
+  useEffect(() => {
+    if (!config.enabled) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root =
+      document.querySelector<HTMLElement>(".site-animation-root") ||
+      document.querySelector<HTMLElement>("main");
+    if (!root) return;
+    // no Scroll Story/Cinema os títulos já têm a sua própria animação
+    const storyOn = config.experience === "scroll-story" || config.experience === "scroll-cinema";
+
+    const style = document.createElement("style");
+    style.dataset.siteBaseMotion = "true";
+    style.textContent = `
+      .site-animation-root [data-gallery-item] { opacity: 0; transform: translate3d(0, 46px, 0) scale(.94) rotate(var(--tilt, 1.2deg)); transition: opacity 800ms cubic-bezier(.2,.7,.2,1), transform 900ms cubic-bezier(.2,.7,.2,1), box-shadow 400ms ease; transition-delay: calc(var(--i, 0) * 90ms); }
+      .site-animation-root [data-gallery-item]:nth-child(even) { --tilt: -1.2deg; }
+      .site-animation-root [data-gallery-item].is-photo-visible { opacity: 1; transform: none; }
+      .site-animation-root [data-gallery-item].is-photo-visible:hover { transform: translate3d(0, -8px, 0); box-shadow: 0 24px 50px rgba(0,0,0,.18); transition-delay: 0ms; }
+      .site-animation-root [data-gallery-item] img { transition: transform 900ms cubic-bezier(.2,.7,.2,1); }
+      .site-animation-root [data-gallery-item].is-photo-visible:hover img { transform: scale(1.06); }
+      @keyframes markaTitleIn { from { opacity: 0; transform: translate3d(0, 40px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+      @keyframes markaBarIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      .site-animation-root h1.marka-title { opacity: 0; }
+      .site-animation-root h1.marka-title.marka-title-in { animation: markaTitleIn 1100ms cubic-bezier(.2,.7,.2,1) both; }
+      .site-animation-root h1.marka-title-in ~ .w-24.h-1 { transform-origin: center; animation: markaBarIn 900ms cubic-bezier(.2,.7,.2,1) .35s both; }
+    `;
+    document.head.appendChild(style);
+
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const el = e.target as HTMLElement;
+          if (el.matches("[data-gallery-item]")) el.classList.add("is-photo-visible");
+          else el.classList.add("marka-title-in");
+          io.unobserve(el);
+        }),
+      { threshold: 0.12 }
+    );
+
+    const scan = () => {
+      root.querySelectorAll<HTMLElement>("[data-gallery-item]").forEach((el) => {
+        if (el.dataset.baseDone) return;
+        el.dataset.baseDone = "1";
+        io.observe(el);
+      });
+      if (storyOn) return;
+      root.querySelectorAll<HTMLElement>("h1").forEach((el) => {
+        if (el.dataset.baseDone || el.hasAttribute("data-site-reveal")) return;
+        el.dataset.baseDone = "1";
+        el.classList.add("marka-title");
+        io.observe(el);
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(root, { childList: true, subtree: true });
+
+    return () => {
+      mo.disconnect();
+      io.disconnect();
+      style.remove();
+      root.querySelectorAll<HTMLElement>("[data-base-done]").forEach((el) => {
+        el.classList.remove("marka-title", "marka-title-in", "is-photo-visible");
+        delete el.dataset.baseDone;
+      });
+    };
+  }, [config]);
+
   return null;
 }

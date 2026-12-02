@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import { socialUrl } from "../lib/siteContent";
 
 type Product = {
   id: string;
@@ -169,9 +170,7 @@ export default function BoutiquePage() {
   const primary = business?.primaryColor || "#512638";
   const businessName = business?.name || "Loja";
   const waNumber = String(business?.phone || business?.whatsapp || "244923000000").replace(/\D/g, "");
-  const insta = Array.isArray(business?.links)
-    ? business.links.find((l: any) => /instagram/i.test(`${l?.label} ${l?.url}`))
-    : null;
+  const instaUrl = socialUrl("instagram", content?.social?.instagram);
 
   const categories = useMemo(
     () => ["Todas", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean) as string[]))],
@@ -485,8 +484,8 @@ export default function BoutiquePage() {
               <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer" className="px-6 py-3 rounded-full text-white font-bold text-sm" style={{ background: "#25D366" }}>
                 Falar no WhatsApp
               </a>
-              {insta?.url && (
-                <a href={insta.url} target="_blank" rel="noreferrer" className="px-6 py-3 rounded-full border border-[#E5DDD6] bg-white font-bold text-sm">
+              {instaUrl && (
+                <a href={instaUrl} rel="noopener noreferrer" target="_blank" className="px-6 py-3 rounded-full border border-[#E5DDD6] bg-white font-bold text-sm">
                   Instagram
                 </a>
               )}
@@ -577,6 +576,9 @@ export default function BoutiquePage() {
               <span>Total</span>
               <span style={{ color: primary }}>{kz(total)}</span>
             </div>
+                        <p className="text-xs text-gray-500">
+              Ao enviar, aceita que os seus dados (nome, telefone e detalhes do pedido) sejam usados só para responder a este pedido. Veja a nossa <Link to={`/${slug}/privacidade`} className="underline">Política de Privacidade</Link>.
+            </p>
             {formError && <p className="text-sm text-red-600 font-bold mb-3">{formError}</p>}
             <button type="button" onClick={sendOrder} className="w-full py-4 rounded-full text-white font-bold" style={{ background: "#25D366" }}>
               Enviar encomenda pelo WhatsApp

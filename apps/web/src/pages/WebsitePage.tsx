@@ -6,7 +6,7 @@ import HeroScene from "../components/site/three/HeroScene";
 import { resolveType } from "../lib/businessTypes";
 import Gallery3D from "../components/site/motion/Gallery3D";
 import FloatingActions from "../components/site/FloatingActions";
-import { detectSector, mergeWithDefaults, type SiteContent } from "../lib/siteContent";
+import { detectSector, mergeWithDefaults, socialUrl, type SiteContent } from "../lib/siteContent";
 
 type Business = any;
 type Product = any;
@@ -65,8 +65,6 @@ export default function WebsitePage() {
   const secondary = content.visualIdentity?.secondaryColor || business.secondaryColor || (visualSector === "food" ? "#9A7634" : "#B99A75");
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
   const safeExperience = isMobile ? "classic" : experience;
-  const isServiceList = visualSector === "beauty" || visualSector === "health" || visualSector === "services";
-  const cards = isServiceList ? (services.length > 0 ? services : content.services) : (products.length > 0 ? products : content.services);
   const phoneClean = String(business.phone || "").replace(/\D/g, "");
   const waLink = phoneClean ? `https://wa.me/${phoneClean}` : null;
   const bType = resolveType(business);
@@ -74,12 +72,18 @@ export default function WebsitePage() {
   const listLink = isRestaurant ? "cardapio" : bType === "boutique" ? "loja" : "servicos";
   const listLabel = isRestaurant ? "Ver Cardápio Digital" : bType === "boutique" ? "Ver a Loja" : "Ver Serviços";
   const listTitle = isRestaurant ? "Cardápio Digital" : bType === "boutique" ? "Loja" : "Serviços";
+  const usesProducts = bType === "restaurante" || bType === "boutique";
+  const cards = usesProducts
+    ? (products.length > 0 ? products : content.services)
+    : (services.length > 0 ? services : content.services);
   const gallery: string[] = (Array.isArray((content as any).gallery) ? (content as any).gallery : [])
   .map((it: any) => (typeof it === "string" ? it : it?.image || it?.after || ""))
   .filter(Boolean);
   const isCinema = safeExperience === "scroll-cinema";
   const frameUrl = String(animCfg.framesUrl || "");
   const frameCount = Number(animCfg.framesCount || 0);
+  const instaUrl = socialUrl("instagram", (content as any).social?.instagram);
+  const faceUrl = socialUrl("facebook", (content as any).social?.facebook);
 
   return (
     <main className="site-animation-root min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans overflow-x-clip">
@@ -216,6 +220,12 @@ export default function WebsitePage() {
           <div>
             <h4 className="text-lg font-bold mb-6 uppercase tracking-widest">Contacte-nos</h4>
             {waLink && <a href={waLink} target="_blank" rel="noreferrer" className="inline-block px-6 py-3 rounded-full font-bold text-black mb-4" style={{ background: secondary }}>Enviar Mensagem WhatsApp</a>}
+                        {(instaUrl || faceUrl) && (
+              <div className="flex flex-wrap gap-3 mb-4">
+                {instaUrl && <a href={instaUrl} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/30 text-sm font-bold hover:bg-white hover:text-black transition">Instagram</a>}
+                {faceUrl && <a href={faceUrl} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-white/30 text-sm font-bold hover:bg-white hover:text-black transition">Facebook</a>}
+              </div>
+            )}
             <div className="text-sm text-gray-500 mt-8">© {new Date().getFullYear()} {business.name}. Todos os direitos reservados.</div>
           </div>
         </div>
