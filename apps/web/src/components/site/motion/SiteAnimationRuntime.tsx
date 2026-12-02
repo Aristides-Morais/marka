@@ -12,7 +12,7 @@ type Experience =
   | "fade-up"
   | "zoom-hero"
   | "slide-cards"
-  |  "parallax-forte"
+  | "parallax-forte"
   | "scroll-cinema"
   | "scroll-story"
   | "product-switcher";
@@ -75,7 +75,7 @@ function readSettings(value?: Record<string, unknown> | null): AnimationSettings
     intensity: intensity === "subtle" || intensity === "bold" ? intensity : "normal",
     duration: clamp(Number(source.duration ?? 800) || 800, 200, 2000),
     stagger: clamp(Number(source.stagger ?? 90), 0, 400),
-        parallax: requestedExperience === "classic" ? false : source.parallax !== false,
+    parallax: requestedExperience === "classic" ? false : source.parallax !== false,
     hover: source.hover !== false,
     colorFlow: source.colorFlow === true,
   };
@@ -83,16 +83,13 @@ function readSettings(value?: Record<string, unknown> | null): AnimationSettings
 
 export default function SiteAnimationRuntime({ settings, preview = false }: Props) {
   const settingsKey = JSON.stringify(settings ?? {});
-const config = useMemo(() => readSettings(settings), [settingsKey]);
+  const config = useMemo(() => readSettings(settings), [settingsKey]);
 
   useEffect(() => {
     const root =
       document.querySelector<HTMLElement>(".site-animation-root") ||
       document.querySelector<HTMLElement>("main");
     if (!root) return;
-
-    const previousExperience = root.dataset.siteExperience;
-    const previousPreview = root.dataset.sitePreview;
 
     root.dataset.siteExperience = config.experience;
     root.dataset.sitePreview = preview ? "true" : "false";
@@ -148,7 +145,7 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
       .site-animation-root[data-site-experience="parallax-forte"] [data-site-scene] img { transition: transform 800ms ease; transform: scale(1.2); }
       .site-animation-root[data-site-intensity="subtle"] [data-site-reveal] { transform: translateY(12px); }
       .site-animation-root[data-site-intensity="bold"] [data-site-reveal] { transform: translateY(48px); }
-            /* SCROLL STORY / SCROLL CINEMA: títulos que sobem + barra de progresso */
+      /* SCROLL STORY / SCROLL CINEMA: títulos que sobem + barra de progresso */
       .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) [data-site-reveal] { transform: translate3d(0, 64px, 0); }
       .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) [data-site-reveal].is-site-visible { transform: none; opacity: 1; }
       .site-animation-root:is([data-site-experience="scroll-story"],[data-site-experience="scroll-cinema"]) :is(h1,h2)[data-site-reveal] { transform: translate3d(0, 90px, 0) scale(.98); transition-duration: calc(var(--site-duration, 800ms) * 1.4); }
@@ -228,7 +225,7 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
-        return () => {
+    return () => {
       observer?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
@@ -247,7 +244,8 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
       // NÃO apagar dataset aqui - senão volta a classic entre renders
     };
   }, [config, preview]);
-    // SCROLL STORY / CINEMA: títulos que sobem em todas as páginas + barra de progresso
+
+  // SCROLL STORY / CINEMA: títulos que sobem em todas as páginas + barra de progresso
   useEffect(() => {
     if (config.experience !== "scroll-story" && config.experience !== "scroll-cinema") return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -305,7 +303,8 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
       });
     };
   }, [config]);
-    // MUDANÇA DE COR ENTRE SECÇÕES (só quando o Super Admin ativa)
+
+  // MUDANÇA DE COR ENTRE SECÇÕES (só quando o Super Admin ativa)
   useEffect(() => {
     if (!config.colorFlow || !config.enabled) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -418,7 +417,6 @@ const config = useMemo(() => readSettings(settings), [settingsKey]);
           if (hasOwnBg(node)) return;
           node = node.parentElement;
         }
-        // cor própria (ex.: cor da marca): só muda se ficar ilegível no escuro
         const own = el.style.color ? parse(getComputedStyle(el).color) : null;
         if (own && contrast(own, dark) >= 3) return;
         el.classList.add("tone-fg");
