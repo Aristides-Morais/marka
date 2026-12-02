@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
 import ImageUploader from "../components/admin/ImageUploader";
+import SiteExtrasFields from "../components/admin/SiteExtrasFields";
 
 const MAX_GALLERY = 40;
 
@@ -1197,6 +1198,21 @@ export default function SiteContentEditor({
                   </div>
                 )}
               </section>
+                            {/* NOVIDADES E LOCALIZAÇÃO */}
+              <SiteExtrasFields
+                theme="dark"
+                sections={["events", "location"]}
+                content={content}
+                folder={`marka/${business.slug}`}
+                onChange={(fn) => {
+                  setContent((current) => {
+                    const updated = { ...current, ...fn(current as Record<string, any>) };
+                    setJsonText(JSON.stringify(updated, null, 2));
+                    return updated;
+                  });
+                  setError("");
+                }}
+              />
 
               {/* CONTEÚDO DO WEBSITE */}
 

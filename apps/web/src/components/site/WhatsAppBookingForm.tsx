@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { BUSINESS_TYPES, type BusinessTypeKey } from "../../lib/businessTypes";
 
 type Props = { business: any; type: BusinessTypeKey; slug: string };
+type Product = { id: string; name: string; price: number; imageUrl?: string | null; stock?: number | null };
 
 const NOTES: Partial<Record<BusinessTypeKey, string>> = {
   tatuador:
@@ -11,11 +12,42 @@ const NOTES: Partial<Record<BusinessTypeKey, string>> = {
   clinica: "Em caso de emergência, ligue diretamente para a clínica.",
 };
 
+const kz = (n: number) => `${Number(n || 0).toLocaleString("pt-AO")} Kz`;
+
 export default function WhatsAppBookingForm({ business, type, slug }: Props) {
   const cfg = BUSINESS_TYPES[type];
+  const needsProducts = type === "boutique";
+
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoaded, setProductsLoaded] = useState(!needsProducts);
+  const [qty, setQty] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!needsProducts || !slug) return;
+    let live = true;
+    apiFetch<any>("/api/v1/products", { skipAuth: true, tenant: slug })
+      .then((p) => {
+        if (!live) return;
+        const list = Array.isArray(p) ? p : p?.products || p?.data || [];
+        setProducts(
+          (Array.isArray(list) ? list : []).map((x: any) => ({
+            ...x,
+            price: Number(x.price) || 0,
+            stock: x.stock == null ? null : Number(x.stock),
+          }))
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (live) setProductsLoaded(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [needsProducts, slug]);
 
   const primary = business?.primaryColor || "#512638";
   const waNumber = String(business?.phone || business?.whatsapp || "244923000000").replace(/\D/g, "");
@@ -23,12 +55,33 @@ export default function WhatsAppBookingForm({ business, type, slug }: Props) {
   const setV = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
   const get = (k: string) => String(values[k] || "").trim();
 
+  const hasCatalog = needsProducts && products.length > 0;
+  const items = products.filter((p) => (qty[p.id] || 0) > 0).map((p) => ({ ...p, qty: qty[p.id] }));
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+
+  const changeQty = (p: Product, delta: number) => {
+    setQty((q) => {
+      const next = Math.max(0, (q[p.id] || 0) + delta);
+      if (p.stock != null && next > p.stock) return q;
+      return { ...q, [p.id]: next };
+    });
+  };
+
   const missing = cfg.bookingFields.filter((f) => f.required && !get(f.key));
   const phoneOk = get("telefone").replace(/\D/g, "").length >= 9;
+  const productMissing = needsProducts && productsLoaded && (hasCatalog ? items.length === 0 : !get("produto"));
 
   function buildMessage() {
     const lines = cfg.bookingFields.filter((f) => get(f.key)).map((f) => `• ${f.label}: ${get(f.key)}`);
-    return `${cfg.whatsappIntro}\n\n${lines.join("\n")}\n\nEnviado pelo site de ${business?.name || ""}`;
+    let productBlock = "";
+    if (needsProducts) {
+      if (hasCatalog) {
+        productBlock = `Produtos:\n${items.map((i) => `• ${i.qty}x ${i.name} - ${kz(i.price * i.qty)}`).join("\n")}\nTotal: ${kz(total)}\n\n`;
+      } else if (get("produto")) {
+        productBlock = `Produto: ${get("produto")}\n\n`;
+      }
+    }
+    return `${cfg.whatsappIntro}\n\n${productBlock}${lines.join("\n")}\n\nEnviado pelo site de ${business?.name || ""}`;
   }
   const waLink = () => `https://wa.me/${waNumber}?text=${encodeURIComponent(buildMessage())}`;
 
@@ -37,13 +90,29 @@ export default function WhatsAppBookingForm({ business, type, slug }: Props) {
       setError("Preencha os campos com * e um telefone válido.");
       return;
     }
+    if (productMissing) {
+      setError(hasCatalog ? "Escolha pelo menos um produto." : "Diga-nos que produto deseja encomendar.");
+      return;
+    }
     setError("");
     window.open(waLink(), "_blank");
     setSent(true);
 
-    // Guarda no sistema sem bloquear o WhatsApp (só se houver data)
-    if (get("data")) {
-      try {
+    // Guarda no sistema sem bloquear o WhatsApp
+    try {
+      if (needsProducts && hasCatalog && items.length > 0) {
+        apiFetch("/api/v1/orders", {
+          method: "POST",
+          skipAuth: true,
+          tenant: slug,
+          body: JSON.stringify({
+            customerName: get("nome"),
+            customerPhone: get("telefone"),
+            customerAddress: get("morada") || "-",
+            items: items.map((i) => ({ productId: i.id, quantity: i.qty })),
+          }),
+        }).catch(() => null);
+      } else if (get("data")) {
         const hora = /^\d{2}:\d{2}$/.test(get("hora")) ? get("hora") : "09:00";
         const start = new Date(`${get("data")}T${hora}:00`).toISOString();
         const notes = cfg.bookingFields
@@ -61,9 +130,9 @@ export default function WhatsAppBookingForm({ business, type, slug }: Props) {
             notes: `[${cfg.label.toUpperCase()}] ${notes}`,
           }),
         }).catch(() => null);
-      } catch {
-        /* data inválida: segue só pelo WhatsApp */
       }
+    } catch {
+      /* segue só pelo WhatsApp */
     }
   }
 
@@ -99,6 +168,54 @@ export default function WhatsAppBookingForm({ business, type, slug }: Props) {
           </div>
         ) : (
           <div className="bg-white rounded-3xl border p-6 space-y-4">
+            {needsProducts && (
+              <div>
+                <label className="block text-sm font-bold mb-2">Produtos *</label>
+                {!productsLoaded ? (
+                  <p className="text-sm text-gray-500">A carregar produtos...</p>
+                ) : hasCatalog ? (
+                  <div className="space-y-2">
+                    {products.map((p) => {
+                      const soldOut = p.stock != null && p.stock <= 0;
+                      const q = qty[p.id] || 0;
+                      return (
+                        <div key={p.id} className="flex items-center gap-3 border border-[#EDE6DF] rounded-2xl p-2">
+                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#EDE6DF] shrink-0">
+                            {p.imageUrl ? <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" /> : null}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-sm break-words">{p.name}</p>
+                            <p className="text-sm" style={{ color: primary }}>{soldOut ? "Esgotado" : kz(p.price)}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button type="button" onClick={() => changeQty(p, -1)} disabled={q === 0} className="w-9 h-9 rounded-full border font-bold disabled:opacity-30">-</button>
+                            <span className="font-bold w-5 text-center">{q}</span>
+                            <button
+                              type="button"
+                              onClick={() => changeQty(p, 1)}
+                              disabled={soldOut || (p.stock != null && q >= p.stock)}
+                              className="w-9 h-9 rounded-full text-white font-bold disabled:opacity-30"
+                              style={{ background: primary }}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <p className="text-right font-bold pt-1">Total: <span style={{ color: primary }}>{kz(total)}</span></p>
+                  </div>
+                ) : (
+                  <input
+                    style={inputStyle}
+                    placeholder="Que produto deseja encomendar?"
+                    value={values.produto || ""}
+                    onChange={(e) => setV("produto", e.target.value)}
+                  />
+                )}
+              </div>
+            )}
+
             {cfg.bookingFields.map((f) => (
               <div key={f.key}>
                 <label className="block text-sm font-bold mb-1">

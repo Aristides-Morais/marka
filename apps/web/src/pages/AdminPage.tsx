@@ -4,11 +4,12 @@ import { apiFetch, setAccessToken } from "../lib/api";
 import AppearanceTab from "../components/AppearanceTab";
 import { BUSINESS_TYPES, resolveType } from "../lib/businessTypes";
 import { prettyName, textOn } from "../lib/theme";
+import SiteExtrasEditor from "../components/admin/SiteExtrasEditor";
 
 type Service = { id: string; name: string; durationMin: number; price: number };
 type Reservation = { id: string; clientName: string; clientPhone: string; startTime: string; status: string; notes?: string | null; service: { name: string; durationMin?: number } };
 type Product = { id: string; name: string; description: string | null; price: number; stock: number; imageUrl: string | null; category?: string | null };
-type Tab = "reservations" | "services" | "store" | "settings" | "appearance" | "profile" | "security";
+type Tab = "reservations" | "services" | "store" | "settings" | "appearance" | "profile" | "security" | "content";
 type ResFilter = "pending" | "today" | "done" | "all" | "cancelled";
 
 const CORES = ["#16a34a", "#1A4D2E", "#1877F2", "#000000", "#DC2626", "#EA580C", "#DB2777", "#7C3AED", "#EAB308"];
@@ -21,6 +22,7 @@ const TAB_LABELS_ALL: Record<Tab, string> = {
   appearance: "Aparência",
   profile: "Perfil",
   security: "Segurança",
+  content: "Site",
 };
 
 const fmtDate = (iso: string) =>
@@ -71,7 +73,13 @@ export default function AdminPage() {
 
   // ===== ADMIN GENÉRICO - lê tudo do businessTypes.ts, não tem if boutique =====
   const adminCfg = (BUSINESS_TYPES as any)[businessType]?.admin || (BUSINESS_TYPES as any).restaurante.admin;
-  const VISIBLE_TABS: Tab[] = adminCfg.tabs;
+    const baseTabs: Tab[] = adminCfg.tabs;
+  const VISIBLE_TABS: Tab[] = baseTabs.includes("content")
+    ? baseTabs
+    : (() => {
+        const i = baseTabs.indexOf("appearance");
+        return i >= 0 ? [...baseTabs.slice(0, i), "content" as Tab, ...baseTabs.slice(i)] : [...baseTabs, "content" as Tab];
+      })();
   const CATEGORIAS: string[] = adminCfg.categories;
   const STORE_TITLE = adminCfg.storeTitle as string;
   const PRODUCT_WORD = adminCfg.productWord as string;
@@ -435,6 +443,7 @@ export default function AdminPage() {
         )}
 
         {activeTab === "appearance" && <AppearanceTab slug={slug} onToast={showToast} />}
+                {activeTab === "content" && <SiteExtrasEditor slug={slug} onToast={showToast} />}
 
         {activeTab === "profile" && (
           <div className="bg-white p-6 rounded-2xl border max-w-lg shadow-sm">

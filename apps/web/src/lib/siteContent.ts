@@ -152,6 +152,13 @@ export function mergeWithDefaults(raw: SiteContent | null, sector: Sector, busin
       (finalContent as any)[k] = v;
     }
   }
+  
+  // Novidades e localização valem para todos os negócios (incluindo o Alive)
+  if (raw) {
+    const r = raw as any;
+    if (Array.isArray(r.events) && r.events.length > 0) (finalContent as any).events = r.events;
+    if (r.location && typeof r.location === "object") (finalContent as any).location = r.location;
+  }
 
     // GALERIA: Super Admin manda sempre. Só usa default se o Admin não tiver fotos.
   if (raw?.gallery && raw.gallery.length > 0) {

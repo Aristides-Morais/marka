@@ -5,6 +5,7 @@ type Props = {
   folder?: string;
   maxFiles?: number; // quantas fotos ainda podem ser adicionadas
   multiple?: boolean;
+  uploadFn?: (blob: Blob, name: string) => Promise<string>; // se existir, usa o servidor em vez do Cloudinary
   onUploaded: (urls: string[]) => void;
 };
 
@@ -34,7 +35,7 @@ async function shrink(file: File, maxSide = 2000): Promise<Blob> {
   }
 }
 
-async function send(blob: Blob, name: string, folder?: string): Promise<string> {
+async function sendCloudinary(blob: Blob, name: string, folder?: string): Promise<string> {
   const fd = new FormData();
   fd.append("file", blob, name);
   fd.append("upload_preset", PRESET as string);
@@ -42,16 +43,15 @@ async function send(blob: Blob, name: string, folder?: string): Promise<string> 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: "POST", body: fd });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.secure_url) throw new Error(data?.error?.message || "Falha no envio");
-  // f_auto,q_auto: o Cloudinary entrega a foto no formato e peso certos para cada ecrã
   return String(data.secure_url).replace("/upload/", "/upload/f_auto,q_auto/");
 }
 
-export default function ImageUploader({ label = "Escolher fotos do computador", folder, maxFiles = 20, multiple = true, onUploaded }: Props) {
+export default function ImageUploader({ label = "Escolher fotos do computador", folder, maxFiles = 20, multiple = true, uploadFn, onUploaded }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0, failed: 0 });
   const [note, setNote] = useState("");
-  const configured = Boolean(CLOUD && PRESET);
+  const configured = Boolean(uploadFn) || Boolean(CLOUD && PRESET);
 
   async function handleFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
@@ -78,7 +78,7 @@ export default function ImageUploader({ label = "Escolher fotos do computador", 
         try {
           if (files[i].size > 15 * 1024 * 1024) throw new Error("Foto demasiado grande");
           const blob = await shrink(files[i]);
-          results[i] = await send(blob, files[i].name, folder);
+          results[i] = uploadFn ? await uploadFn(blob, files[i].name) : await sendCloudinary(blob, files[i].name, folder);
         } catch {
           failed++;
         }
@@ -90,7 +90,6 @@ export default function ImageUploader({ label = "Escolher fotos do computador", 
 
     setBusy(false);
     if (inputRef.current) inputRef.current.value = "";
-    // mantém a ordem em que escolheu as fotos
     const urls = results.filter((u): u is string => Boolean(u));
     if (urls.length > 0) onUploaded(urls);
   }
@@ -114,13 +113,13 @@ export default function ImageUploader({ label = "Escolher fotos do computador", 
         {busy ? `A enviar ${progress.done}/${progress.total}...` : maxFiles <= 0 ? "Limite de fotos atingido" : label}
       </button>
       {!configured && (
-        <p className="text-xs text-amber-400 mt-2">
+        <p className="text-xs text-amber-500 mt-2">
           Falta configurar o Cloudinary (VITE_CLOUDINARY_CLOUD_NAME e VITE_CLOUDINARY_UPLOAD_PRESET).
         </p>
       )}
-      {note && <p className="text-xs text-zinc-400 mt-2">{note}</p>}
+      {note && <p className="text-xs text-zinc-500 mt-2">{note}</p>}
       {!busy && progress.failed > 0 && (
-        <p className="text-xs text-red-400 mt-2">{progress.failed} foto(s) não foram enviadas. Tente outra vez.</p>
+        <p className="text-xs text-red-500 mt-2">{progress.failed} foto(s) não foram enviadas. Tente outra vez.</p>
       )}
     </div>
   );
