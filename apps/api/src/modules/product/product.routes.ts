@@ -6,11 +6,11 @@ import { requireAuth } from "../../middleware/auth.middleware.js";
 export const productRouter = Router();
 
 const productSchema = z.object({
-  name: z.string().min(1, "Nome obrigatório"),
-  description: z.string().optional().nullable(),
-  price: z.coerce.number().min(0),
-  stock: z.coerce.number().int().min(0).optional(),
-  imageUrl: z.string().optional().nullable(),
+  name: z.string().trim().min(1, "Nome obrigatório").max(150),
+  description: z.string().max(2000).optional().nullable(),
+  price: z.coerce.number().min(0).max(1_000_000_000),
+  stock: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  imageUrl: z.string().max(1000).refine((u) => /^https:\/\//i.test(u), "A imagem deve ser um link https.").optional().nullable(),
   active: z.boolean().optional(),
 });
 

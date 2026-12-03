@@ -121,11 +121,9 @@ siteContentRouter.post("/publish", requireAuth, async (req, res, next) => {
 // Retira o site do estado publicado, sem apagar os conteúdos.
 siteContentRouter.post("/unpublish", requireAuth, async (req, res, next) => {
   try {
-    await prisma.siteContent.update({
+    await prisma.siteContent.updateMany({
       where: { businessId: req.business!.id },
-      data: {
-        isPublished: false,
-      },
+      data: { isPublished: false },
     });
 
     res.json({

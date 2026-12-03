@@ -1,4 +1,3 @@
-
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
@@ -9,14 +8,18 @@ export type TokenPayload = {
   businessId: string;
 };
 
-export function signToken(payload: TokenPayload): string {
+export function signToken(
+  payload: TokenPayload,
+  expiresIn: jwt.SignOptions["expiresIn"] = "1d"
+): string {
   return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: "1d"
+    algorithm: "HS256",
+    expiresIn
   });
 }
 
 export function verifyToken(token: string): TokenPayload {
-  const decoded = jwt.verify(token, env.JWT_SECRET);
+  const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] });
 
   if (
     typeof decoded !== "object" ||

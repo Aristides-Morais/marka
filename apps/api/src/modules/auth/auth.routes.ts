@@ -12,6 +12,7 @@ export const authRouter = Router();
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  skipSuccessfulRequests: true,
   message: {
     error: {
       code: "TOO_MANY_REQUESTS",
@@ -107,6 +108,7 @@ const emptyToUndefined = (value: unknown) =>
 
 authRouter.patch(
   "/update-credentials",
+  loginLimiter,
   requireAuth,
   async (req, res, next) => {
     try {

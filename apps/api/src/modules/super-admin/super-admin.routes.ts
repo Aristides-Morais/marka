@@ -115,7 +115,7 @@ superAdminRouter.post("/login", superAdminLoginLimiter, async (req, res, next) =
       res.status(401).json({ error: "Credenciais de Super Admin inválidas." });
       return;
     }
-    const token = signToken({ sub: "super-admin", email: env.SUPER_ADMIN_EMAIL, role: "SUPER_ADMIN", businessId: "system" });
+        const token = signToken({ sub: "super-admin", email: env.SUPER_ADMIN_EMAIL, role: "SUPER_ADMIN", businessId: "system" }, "8h");
     res.json({ token });
   } catch (err) { next(err); }
 });

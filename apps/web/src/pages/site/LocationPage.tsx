@@ -17,10 +17,11 @@ export default function LocationPage() {
   const heroImage = loc.image || (isAlive ? "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80" : "");
 
   const oneLine = address.replace(/\n+/g, ", ");
-  const link = (loc.mapsLink || "").trim();
-  const isEmbedLink = link.includes("/maps/embed");
+    const link = (loc.mapsLink || "").trim();
+  const isHttp = /^https?:\/\//i.test(link);
+  const isEmbedLink = /^https:\/\/(www\.)?google\.com\/maps\/embed/i.test(link);
   const embedSrc = isEmbedLink ? link : oneLine ? `https://maps.google.com/maps?q=${encodeURIComponent(oneLine)}&z=15&output=embed` : "";
-  const openLink = link && !isEmbedLink ? link : oneLine ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(oneLine)}` : "";
+  const openLink = isHttp && !isEmbedLink ? link : oneLine ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(oneLine)}` : "";
 
   const blocks = [
     address && { icon: "📍", title: "Endereço", text: address },
