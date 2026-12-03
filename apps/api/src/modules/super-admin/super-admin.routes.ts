@@ -11,7 +11,8 @@ export const superAdminRouter = Router();
 
 const superAdminLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
+  skipSuccessfulRequests: true,
   message: {
     error: {
       code: "TOO_MANY_REQUESTS",

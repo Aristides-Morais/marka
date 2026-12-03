@@ -1,6 +1,24 @@
-import { useState } from "react";
-import { apiFetch, setAccessToken } from "../lib/api";
+import { useEffect, useState } from "react";
+import { apiFetch, setAccessToken, getAccessToken } from "../lib/api";
 import SiteContentEditor from "./SiteContentEditor";
+import type { ComponentType } from "react";
+
+function lazyRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
+  return lazyRetry(async () => {
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem("marka_chunk_retry");
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem("marka_chunk_retry")) {
+        sessionStorage.setItem("marka_chunk_retry", "1");
+        window.location.reload();
+        return new Promise<never>(() => {});
+      }
+      throw err;
+    }
+  });
+}
 
 type Business = {
   id: string;
@@ -128,18 +146,42 @@ export default function SuperAdminPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [contentBusiness, setContentBusiness] = useState<Business | null>(null);
+  // Se já há uma sessão válida, entra sem pedir o login outra vez
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    apiFetch<Business[]>("/api/v1/super-admin/businesses")
+      .then((data) => { setBusinesses(data); setIsLoggedIn(true); })
+      .catch(() => {});
+  }, []);
 
-  async function loadBusinesses() {
-    try { const data = await apiFetch<Business[]>("/api/v1/super-admin/businesses"); setBusinesses(data); }
-    catch { setAccessToken(null); setIsLoggedIn(false); setError("Sessão expirada. Faça login novamente."); }
+    async function loadBusinesses() {
+    try {
+      const data = await apiFetch<Business[]>("/api/v1/super-admin/businesses");
+      setBusinesses(data);
+    } catch (err: any) {
+      if (err?.status === 401 || err?.status === 403) {
+        setAccessToken(null);
+        setIsLoggedIn(false);
+        setError("Sessão expirada. Faça login novamente.");
+      } else {
+        setError("Não foi possível carregar os negócios. Recarregue a página.");
+      }
+    }
   }
-
-  async function handleLogin(e: React.FormEvent) {
+    async function handleLogin(e: React.FormEvent) {
     e.preventDefault(); setLoading(true); setError(""); setAccessToken(null);
     try {
       const data = await apiFetch<{ token: string }>("/api/v1/super-admin/login", { method: "POST", body: JSON.stringify({ email, password }), skipAuth: true });
       setAccessToken(data.token); setIsLoggedIn(true); await loadBusinesses();
-    } catch { setError("Email ou password incorrectos. Verifique as variáveis no Render."); }
+    } catch (err: any) {
+      const s = err?.status;
+      setError(
+        s === 401 ? "Email ou password incorrectos."
+        : s === 429 ? "Demasiadas tentativas. Aguarde 15 minutos e tente de novo."
+        : s === 503 ? "O acesso do Super Admin não está configurado no servidor (variáveis no Render)."
+        : "Não foi possível ligar ao servidor. Se estiver a acordar, aguarde 1 minuto e tente de novo."
+      );
+    }
     finally { setLoading(false); }
   }
 
