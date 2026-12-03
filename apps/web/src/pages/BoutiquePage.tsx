@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { socialUrl } from "../lib/siteContent";
+import { optImg } from "../lib/img";
 
 type Product = {
   id: string;
@@ -325,7 +326,7 @@ export default function BoutiquePage() {
             <div className="grid md:grid-cols-2 gap-8 md:gap-12">
               <div className="aspect-[3/4] rounded-3xl overflow-hidden bg-[#EDE6DF]">
                 {current.imageUrl ? (
-                  <img src={current.imageUrl} alt={current.name} className="w-full h-full object-cover" />
+                  <img src={optImg(current.imageUrl, 1000)} alt={current.name} decoding="async" className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full grid place-items-center font-serif text-7xl opacity-30" style={{ color: primary }}>
                     {current.name.charAt(0)}
@@ -452,7 +453,7 @@ export default function BoutiquePage() {
                       <Link key={p.id} to={`/${slug}/loja/${p.id}`} className="group block bg-white rounded-2xl border border-[#EDE6DF] overflow-hidden hover:shadow-xl transition">
                         <div className="relative aspect-[3/4] bg-[#EDE6DF] overflow-hidden">
                           {p.imageUrl ? (
-                            <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                            <img src={optImg(p.imageUrl, 600)} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                           ) : (
                             <div className="w-full h-full grid place-items-center font-serif text-5xl opacity-30" style={{ color: primary }}>{p.name.charAt(0)}</div>
                           )}
@@ -535,7 +536,7 @@ export default function BoutiquePage() {
                 {cart.map((l) => (
                   <div key={l.key} className="flex gap-3 border-b border-gray-100 pb-4">
                     <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#EDE6DF] shrink-0">
-                      {l.imageUrl ? <img src={l.imageUrl} alt={l.name} className="w-full h-full object-cover" /> : null}
+                      {l.imageUrl ? <img src={optImg(l.imageUrl, 200)} alt={l.name} loading="lazy" className="w-full h-full object-cover" /> : null}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm break-words">{l.name}</p>

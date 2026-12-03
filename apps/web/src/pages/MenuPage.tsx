@@ -4,6 +4,7 @@ import SiteNavbar from "../components/site/SiteNavbar";
 import FloatingActions from "../components/site/FloatingActions";
 import { apiFetch } from "../lib/api";
 import { resolveType } from "../lib/businessTypes";
+import { optImg } from "../lib/img";
 
 type Dish = { id: string; name: string; description?: string | null; price: number; imageUrl?: string | null; category?: string | null; };
 
@@ -93,7 +94,7 @@ export default function MenuPage() {
             {filtered.map((d, i) => (
               <button key={d.id} onClick={() => setSelected(d)} className="text-left bg-[#141414] rounded-[22px] overflow-hidden group" style={{ marginTop: i % 2 === 1 ? 14 : 0 }}>
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  {d.imageUrl ? <img src={d.imageUrl} alt={d.name} className="w-full h-full object-cover group-active:scale-105 transition" /> : <div className="w-full h-full bg-[#1F1F1F] grid place-items-center font-serif text-4xl" style={{ color: primary }}>{d.name.charAt(0)}</div>}
+                  {d.imageUrl ? <img src={optImg(d.imageUrl, 600)} alt={d.name} loading="lazy" decoding="async" className="w-full h-full object-cover group-active:scale-105 transition" /> : <div className="w-full h-full bg-[#1F1F1F] grid place-items-center font-serif text-4xl" style={{ color: primary }}>{d.name.charAt(0)}</div>}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                   <span className="absolute top-2 right-2 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/70 backdrop-blur" style={{ color: primary }}>{Number(d.price).toLocaleString()} Kz</span>
                 </div>
@@ -117,7 +118,7 @@ export default function MenuPage() {
         <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-6" onClick={() => setSelected(null)}>
           <div className="w-full max-w-md bg-[#141414] rounded-t-[28px] md:rounded-[28px] overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="relative">
-              {selected.imageUrl ? <img src={selected.imageUrl} alt={selected.name} className="w-full h-72 object-cover" /> : <div className="w-full h-72 bg-[#1F1F1F] grid place-items-center font-serif text-6xl">{selected.name.charAt(0)}</div>}
+              {selected.imageUrl ? <img src={optImg(selected.imageUrl, 900)} alt={selected.name} decoding="async" className="w-full h-72 object-cover" /> : <div className="w-full h-72 bg-[#1F1F1F] grid place-items-center font-serif text-6xl">{selected.name.charAt(0)}</div>}
               <button onClick={() => setSelected(null)} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white grid place-items-center">✕</button>
               <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
             </div>

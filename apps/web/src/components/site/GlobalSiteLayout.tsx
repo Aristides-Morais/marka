@@ -1,5 +1,5 @@
 import { Outlet, useParams, Link } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import SiteAnimationRuntime from "./motion/SiteAnimationRuntime";
 import { BUSINESS_TYPES, resolveType } from "../../lib/businessTypes";
@@ -117,7 +117,7 @@ export default function GlobalSiteLayout() {
 
       <header className="fixed top-0 left-0 right-0 z-[90]">
         <div className="mx-3 md:mx-6 mt-3">
-          <div className="bg-white/95 backdrop-blur-md shadow-xl rounded-2xl px-4 py-3 flex items-center justify-between gap-3 border border-black/5">
+          <div className="bg-white md:bg-white/95 md:backdrop-blur-md shadow-xl rounded-2xl px-4 py-3 flex items-center justify-between gap-3 border border-black/5">
 
             {/* LOGO */}
             <Link to={`/${slug}`} className="font-serif font-bold text-xl shrink-0" style={{ color: primary }}>
@@ -193,7 +193,9 @@ export default function GlobalSiteLayout() {
       {/* EM BAIXO FICA SÓ O WHATSAPP */}
       <FloatingActions phone={phone} primary={primary} />
 
-      <Outlet />
+           <Suspense fallback={<div style={{ minHeight: "60vh" }} />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }

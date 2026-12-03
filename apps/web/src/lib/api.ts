@@ -28,7 +28,7 @@ export function getTenantSlug() {
 
 type ApiOptions = RequestInit & { skipAuth?: boolean; tenant?: string };
 
-export async function apiFetch<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+async function request<T>(path: string, options: ApiOptions): Promise<T> {
   const { skipAuth, tenant, ...init } = options;
   const headers = new Headers(init.headers);
 
@@ -72,6 +72,33 @@ export async function apiFetch<T = unknown>(path: string, options: ApiOptions = 
 
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+// Memória curta para pedidos públicos (GET): evita pedir a mesma coisa várias vezes ao abrir uma página
+const CACHE_MS = 15_000;
+const cache = new Map<string, { at: number; promise: Promise<unknown> }>();
+
+export async function apiFetch<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  const cacheable = method === "GET" && options.skipAuth === true;
+
+  if (!cacheable) {
+    // qualquer alteração (criar, editar, apagar) limpa a memória
+    if (method !== "GET") cache.clear();
+    return request<T>(path, options);
+  }
+
+  const slug = options.tenant || getTenantSlug() || "";
+  const key = `${slug}|${path}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise as Promise<T>;
+
+  const promise = request<T>(path, options);
+  cache.set(key, { at: Date.now(), promise });
+  promise.catch(() => {
+    if (cache.get(key)?.promise === promise) cache.delete(key);
+  });
+  return promise;
 }
 
 // Envia uma foto e devolve o URL permanente (Cloudinary)

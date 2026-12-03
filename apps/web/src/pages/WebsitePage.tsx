@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import SiteNavbar from "../components/site/SiteNavbar";
 import { apiFetch } from "../lib/api";
 import HeroScene from "../components/site/three/HeroScene";
 import { resolveType } from "../lib/businessTypes";
-import Gallery3D from "../components/site/motion/Gallery3D";
+import { optImg } from "../lib/img";
 import FloatingActions from "../components/site/FloatingActions";
 import { detectSector, mergeWithDefaults, socialUrl, type SiteContent } from "../lib/siteContent";
+const Gallery3D = lazy(() => import("../components/site/motion/Gallery3D"));
 
 type Business = any;
 type Product = any;
@@ -82,8 +83,8 @@ export default function WebsitePage() {
   const isCinema = safeExperience === "scroll-cinema";
   const frameUrl = String(animCfg.framesUrl || "");
   const frameCount = Number(animCfg.framesCount || 0);
-  const instaUrl = socialUrl("instagram", (content as any).social?.instagram);
-  const faceUrl = socialUrl("facebook", (content as any).social?.facebook);
+  const instaUrl = socialUrl("instagram", ((content as any).social?.instagram || business.instagram));
+  const faceUrl = socialUrl("facebook", ((content as any).social?.facebook || business.facebook)); 
 
   return (
     <main className="site-animation-root min-h-screen bg-[#F8F4EF] text-[#35232B] font-sans overflow-x-clip">
@@ -96,7 +97,7 @@ export default function WebsitePage() {
       {/* FIX: Navbar FORA do style, logo no topo */}
       <SiteNavbar slug={slug} business={business} primary={primary} secondary={secondary} />
 
-      <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative h-[100svh] overflow-hidden pt-20"}>
+      <section id="inicio" className={safeExperience === "imersivo" ? "relative h-[250vh] overflow-hidden" : isCinema ? "relative h-[300vh]" : "relative min-h-[calc(100svh-5rem)] flex items-center justify-center overflow-hidden"}>
         <div className={safeExperience === "imersivo" ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : isCinema ? "sticky top-0 h-[100svh] flex items-center justify-center overflow-hidden pt-20" : "relative h-full flex items-center justify-center overflow-hidden"}>
           <HeroScene sector={visualSector} primaryColor={primary} secondaryColor={secondary} heroImage={(content as any).heroImage || gallery?.[0]} experience={safeExperience} frameUrl={frameUrl} frameCount={frameCount} images={gallery} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 pointer-events-none" />
@@ -115,7 +116,7 @@ export default function WebsitePage() {
       <section id="sobre" className="py-24 md:py-32 px-6">
         <div className="container mx-auto max-w-6xl grid md:grid-cols-2 gap-16 items-center">
           <div className="relative aspect-[4/5] rounded-t-full overflow-hidden shadow-2xl">
-            {gallery?.[1] ? <img src={gallery[1]} alt="Sobre" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-[#EDE6DF]" />}
+            {gallery?.[1] ? <img src={optImg(gallery[1], 900)} alt="Sobre" loading="lazy" decoding="async" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-[#EDE6DF]" />}
           </div>
           <div>
             <h2 className="font-serif text-4xl md:text-5xl mb-6 text-[#221A18]">{content.aboutTitle}</h2>
@@ -163,7 +164,7 @@ export default function WebsitePage() {
           <div className="container mx-auto max-w-5xl">
             <div className="bg-[#1a1412] rounded-3xl p-8 md:p-16 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
               <div className="absolute inset-0 opacity-20">
-                <img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=1200&q=80" alt="Delivery" className="w-full h-full object-cover" />
+                <img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=1200&q=80" alt="Delivery" loading="lazy" decoding="async" className="w-full h-full object-cover" />
               </div>
               <div className="relative z-10 md:w-2/3">
                 <h2 className="font-serif text-3xl md:text-5xl text-white mb-4">Comer em casa?</h2>
@@ -184,14 +185,16 @@ export default function WebsitePage() {
             <p className="text-gray-400 mt-2">Deslize para ver mais</p>
           </div>
         </div>
-        {isMobile ? (
+                {isMobile ? (
           <div className="container mx-auto px-6 grid grid-cols-2 gap-3 pb-8">
-            {gallery.slice(0, 4).map((img: string, i: number) => (
-              <img key={i} src={img} alt={`Galeria ${i}`} className="w-full h-44 object-cover rounded-2xl" />
+            {gallery.slice(0, 4).map((photo: string, i: number) => (
+              <img key={i} src={optImg(photo, 500)} alt={`Galeria ${i}`} loading="lazy" decoding="async" className="w-full h-44 object-cover rounded-2xl" />
             ))}
           </div>
         ) : (
-          <Gallery3D images={gallery || []} primary={primary} secondary={secondary} experience={safeExperience} />
+          <Suspense fallback={<div className="h-72" />}>
+            <Gallery3D images={(gallery || []).map((g) => optImg(g, 1200))} primary={primary} secondary={secondary} experience={safeExperience} />
+          </Suspense>
         )}
       </section>)}
 
