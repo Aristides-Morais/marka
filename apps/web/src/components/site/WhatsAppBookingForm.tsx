@@ -12,7 +12,7 @@ const NOTES: Partial<Record<BusinessTypeKey, string>> = {
   clinica: "Em caso de emergência, ligue diretamente para a clínica.",
 };
 
-const kz = (n: number) => `${Number(n || 0).toLocaleString("pt-AO")} Kz`;
+const kz = (n: number) => `${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString("pt-AO")} Kz`;
 
 export default function WhatsAppBookingForm({ business, type, slug }: Props) {
   const cfg = BUSINESS_TYPES[type];

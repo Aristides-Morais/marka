@@ -1,7 +1,7 @@
 
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../lib/prisma.js";
-import { verifyToken, type TokenPayload } from "../lib/jwt.js";
+import { verifyToken, passwordFingerprint, type TokenPayload } from "../lib/jwt.js";
 
 declare global {
   namespace Express {
@@ -73,12 +73,10 @@ export async function requireAuth(
         businessId: req.business.id,
         role: "ADMIN"
       },
-      select: {
-        id: true
-      }
+      select: { id: true, passwordHash: true }
     });
 
-    if (!user) {
+        if (!user || !decodedUser.pv || decodedUser.pv !== passwordFingerprint(user.passwordHash)) {
       res.status(401).json({
         error: {
           code: "INVALID_SESSION",

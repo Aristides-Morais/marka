@@ -122,7 +122,7 @@ export default function AdminPage() {
         apiFetch<Reservation[]>("/api/v1/reservations", { tenant: slug }),
         apiFetch<{ openTime: string; closeTime: string }>("/api/v1/reservations/hours", { skipAuth: true, tenant: slug }),
         apiFetch<Product[]>("/api/v1/products", { skipAuth: true, tenant: slug }),
-        apiFetch<any>("/api/v1/business/info", { skipAuth: true, tenant: slug }),
+        apiFetch<any>("/api/v1/business/info/private", { tenant: slug }),
       ]);
       setServices(resSvc);
       setReservations(resRes);
@@ -164,7 +164,8 @@ export default function AdminPage() {
   async function handleUpdateSecurity(e: FormEvent) {
     e.preventDefault(); setLoading(true);
     try {
-      await apiFetch("/api/v1/auth/update-credentials", { method: "PATCH", body: JSON.stringify(securityData), tenant: slug });
+            const res = await apiFetch<{ token?: string }>("/api/v1/auth/update-credentials", { method: "PATCH", body: JSON.stringify(securityData), tenant: slug });
+      if (res?.token) setAccessToken(res.token);
       showToast("Credenciais atualizadas com sucesso!", "success");
       setSecurityData({ currentPassword: "", newEmail: "", newPassword: "" });
     } catch (err: any) { showToast(err.message, "error"); } finally { setLoading(false); }

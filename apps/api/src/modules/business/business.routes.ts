@@ -22,10 +22,8 @@ function toSocialUrl(kind: "instagram" | "facebook", raw?: string | null): strin
   return `https://${kind}.com/${encodeURI(handle)}`;
 }
 
-businessRouter.get("/info", (req, res) => {
-  const b = req.business as any;
-
-  res.json({
+function publicInfo(b: any) {
+  return {
     name: b.name,
     type: b.type ?? null,
     template: b.template ?? null,
@@ -35,9 +33,6 @@ businessRouter.get("/info", (req, res) => {
     secondaryColor: b.secondaryColor,
     accentColor: b.accentColor,
     phone: b.phone,
-    iban: b.iban,
-    expressNumber: b.expressNumber,
-    bankName: b.bankName ?? null,
     feedbackPhone: b.feedbackPhone ?? null,
     address: b.address ?? null,
     storeBgColor: b.storeBgColor ?? null,
@@ -55,6 +50,22 @@ businessRouter.get("/info", (req, res) => {
     instagram: findLinkUrl(b.links, "instagram"),
     facebook: findLinkUrl(b.links, "facebook"),
     theme: b.theme && typeof b.theme === "object" ? b.theme : {},
+  };
+}
+
+// Público: sem dados de pagamento
+businessRouter.get("/info", (req, res) => {
+  res.json(publicInfo(req.business as any));
+});
+
+// Só o administrador do negócio vê os dados de pagamento
+businessRouter.get("/info/private", requireAuth, (req, res) => {
+  const b = req.business as any;
+  res.json({
+    ...publicInfo(b),
+    iban: b.iban ?? null,
+    expressNumber: b.expressNumber ?? null,
+    bankName: b.bankName ?? null,
   });
 });
 

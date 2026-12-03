@@ -1,4 +1,3 @@
-
 import { prisma } from "../../lib/prisma.js";
 
 export class OrderError extends Error {
@@ -19,7 +18,27 @@ type CreateOrderInput = {
   items: { productId: string; quantity: number }[];
 };
 
+const MAX_ORDERS_PER_DAY = 5;
+
 export async function createOrder(data: CreateOrderInput, businessId: string) {
+  const phone = data.customerPhone.replace(/[\s()-]/g, "");
+
+  // Trava quem envia muitos pedidos com o mesmo telefone
+  const recent = await prisma.order.count({
+    where: {
+      businessId,
+      clientPhone: phone,
+      createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    },
+  });
+  if (recent >= MAX_ORDERS_PER_DAY) {
+    throw new OrderError(
+      429,
+      "TOO_MANY_REQUESTS",
+      "Já enviou vários pedidos hoje. Aguarde pela resposta do estabelecimento."
+    );
+  }
+
   const quantities = new Map<string, number>();
 
   for (const item of data.items) {
@@ -46,7 +65,7 @@ export async function createOrder(data: CreateOrderInput, businessId: string) {
       );
     }
 
-    let total = 0;
+    let totalCents = 0;
     const orderItemsData = [];
 
     for (const product of products) {
@@ -74,8 +93,8 @@ export async function createOrder(data: CreateOrderInput, businessId: string) {
         }
       }
 
-      const price = Number(product.price);
-      total += price * quantity;
+      // Cálculo em cêntimos inteiros, sem erros de arredondamento
+      totalCents += Math.round(Number(product.price) * 100) * quantity;
 
       orderItemsData.push({
         productId: product.id,
@@ -88,9 +107,9 @@ export async function createOrder(data: CreateOrderInput, businessId: string) {
       data: {
         businessId,
         clientName: data.customerName,
-        clientPhone: data.customerPhone,
+        clientPhone: phone,
         notes: `Endereço de entrega: ${data.customerAddress}`,
-        total,
+        total: (totalCents / 100).toFixed(2),
         status: "PENDING",
         items: {
           create: orderItemsData,

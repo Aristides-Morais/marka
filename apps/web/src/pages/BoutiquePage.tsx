@@ -29,7 +29,7 @@ type CartLine = {
 type LineInfo = { qty: number; name: string; price: number; size?: string; color?: string };
 
 const PAYMENTS = ["Multicaixa Express", "Transferência", "Dinheiro na entrega", "TPA"];
-const kz = (n: number) => `${Number(n || 0).toLocaleString("pt-AO")} Kz`;
+const kz = (n: number) => `${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString("pt-AO")} Kz`;
 const inputCls = "w-full border border-[#E5DDD6] rounded-xl px-4 py-3 text-sm bg-white";
 
 const SIZE_RE = "tamanhos?|sizes?";

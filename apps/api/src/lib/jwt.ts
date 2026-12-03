@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { createHmac } from "node:crypto";
 import { env } from "../config/env.js";
 
 export type TokenPayload = {
@@ -6,7 +7,13 @@ export type TokenPayload = {
   email: string;
   role: string;
   businessId: string;
+  pv?: string;
 };
+
+// Impressão digital da password: se a password mudar, os tokens antigos deixam de valer
+export function passwordFingerprint(secret: string): string {
+  return createHmac("sha256", env.JWT_SECRET).update(secret).digest("hex").slice(0, 24);
+}
 
 export function signToken(
   payload: TokenPayload,
@@ -38,6 +45,7 @@ export function verifyToken(token: string): TokenPayload {
     sub: decoded.sub,
     email: decoded.email,
     role: decoded.role,
-    businessId: decoded.businessId
+    businessId: decoded.businessId,
+    pv: typeof decoded.pv === "string" ? decoded.pv : undefined
   };
 }

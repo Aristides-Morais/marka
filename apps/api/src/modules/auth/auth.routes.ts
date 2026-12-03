@@ -4,7 +4,7 @@ import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import { prisma } from "../../lib/prisma.js";
 import { hashPassword, verifyPassword } from "../../lib/argon.js";
-import { signToken } from "../../lib/jwt.js";
+import { signToken, passwordFingerprint } from "../../lib/jwt.js";
 import { requireAuth } from "../../middleware/auth.middleware.js";
 
 export const authRouter = Router();
@@ -68,11 +68,12 @@ authRouter.post("/login", loginLimiter, async (req, res, next) => {
       return;
     }
 
-    const token = signToken({
+        const token = signToken({
       sub: user.id,
       email: user.email,
       role: user.role,
-      businessId: user.businessId
+      businessId: user.businessId,
+      pv: passwordFingerprint(user.passwordHash)
     });
 
     res.cookie("marka_token", token, cookieOptions);
@@ -203,13 +204,24 @@ authRouter.patch(
         dataToUpdate.passwordHash = await hashPassword(newPassword);
       }
 
-      await prisma.user.update({
+            const updatedUser = await prisma.user.update({
         where: { id: user.id },
         data: dataToUpdate
       });
 
+      // As outras sessões terminam. Esta continua, com um token novo.
+      const token = signToken({
+        sub: updatedUser.id,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        businessId: updatedUser.businessId,
+        pv: passwordFingerprint(updatedUser.passwordHash)
+      });
+      res.cookie("marka_token", token, cookieOptions);
+
       res.json({
-        message: "Credenciais actualizadas com sucesso!"
+        message: "Credenciais actualizadas com sucesso!",
+        token
       });
     } catch (err) {
       next(err);

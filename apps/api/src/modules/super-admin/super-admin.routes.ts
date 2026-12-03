@@ -3,7 +3,7 @@ import { z } from "zod";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "../../lib/prisma.js";
 import { hashPassword } from "../../lib/argon.js";
-import { signToken, verifyToken } from "../../lib/jwt.js";
+import { signToken, verifyToken, passwordFingerprint } from "../../lib/jwt.js";
 import { env } from "../../config/env.js";
 import rateLimit from "express-rate-limit";
 
@@ -91,8 +91,8 @@ function requireSuperAdmin(req: any, res: any, next: any) {
   if (!token) return res.status(401).json({ error: "Acesso negado. Token em falta." });
   try {
     const decoded = verifyToken(token);
-    if (decoded.role !== "SUPER_ADMIN" || decoded.sub !== "super-admin" || decoded.businessId !== "system") {
-      return res.status(403).json({ error: "Acesso reservado ao Super Admin." });
+        if (decoded.pv !== passwordFingerprint(String(env.SUPER_ADMIN_PASSWORD || ""))) {
+      return res.status(401).json({ error: "Sessão terminada. Entre novamente." });
     }
     next();
   } catch {
@@ -115,8 +115,10 @@ superAdminRouter.post("/login", superAdminLoginLimiter, async (req, res, next) =
       res.status(401).json({ error: "Credenciais de Super Admin inválidas." });
       return;
     }
-        const token = signToken({ sub: "super-admin", email: env.SUPER_ADMIN_EMAIL, role: "SUPER_ADMIN", businessId: "system" }, "8h");
-    res.json({ token });
+            const token = signToken(
+      { sub: "super-admin", email: env.SUPER_ADMIN_EMAIL, role: "SUPER_ADMIN", businessId: "system", pv: passwordFingerprint(String(env.SUPER_ADMIN_PASSWORD)) },
+      "8h"
+    );
   } catch (err) { next(err); }
 });
 
