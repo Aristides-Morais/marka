@@ -39,7 +39,6 @@ const templateSchema = z.enum([
   "institucional",
 ]);
 
-// As animações que o Super Admin pode escolher
 const animationExperienceSchema = z.enum([
   "classic",
   "store-3d",
@@ -92,7 +91,7 @@ function requireSuperAdmin(req: any, res: any, next: any) {
   if (!token) return res.status(401).json({ error: "Acesso negado. Token em falta." });
   try {
     const decoded = verifyToken(token);
-        if (decoded.pv !== passwordFingerprint(String(env.SUPER_ADMIN_PASSWORD || ""))) {
+    if (decoded.pv !== passwordFingerprint(String(env.SUPER_ADMIN_PASSWORD || ""))) {
       return res.status(401).json({ error: "Sessão terminada. Entre novamente." });
     }
     next();
@@ -101,7 +100,7 @@ function requireSuperAdmin(req: any, res: any, next: any) {
   }
 }
 
-// LOGIN DO SUPER ADMIN
+// LOGIN DO SUPER ADMIN - CORRIGIDO: AGORA ENVIA O TOKEN
 superAdminRouter.post("/login", superAdminLoginLimiter, async (req, res, next) => {
   try {
     const schema = z.object({ email: z.string().trim().email(), password: z.string().min(1) });
@@ -116,10 +115,14 @@ superAdminRouter.post("/login", superAdminLoginLimiter, async (req, res, next) =
       res.status(401).json({ error: "Credenciais de Super Admin inválidas." });
       return;
     }
-            const token = signToken(
+    const token = signToken(
       { sub: "super-admin", email: env.SUPER_ADMIN_EMAIL, role: "SUPER_ADMIN", businessId: "system", pv: passwordFingerprint(String(env.SUPER_ADMIN_PASSWORD)) },
       "8h"
     );
+
+    // ESTA ERA A PARTE QUE FALTAVA - ENVIAR O TOKEN PARA O SITE
+    res.json({ token });
+    return;
   } catch (err) { next(err); }
 });
 
@@ -145,7 +148,7 @@ superAdminRouter.patch("/businesses/:id/toggle", requireSuperAdmin, async (req, 
   } catch (err) { next(err); }
 });
 
-// ACTUALIZAR DADOS DO NEGÓCIO (o tema é misturado com o existente, não substituído)
+// ACTUALIZAR DADOS DO NEGÓCIO
 superAdminRouter.patch("/businesses/:id", requireSuperAdmin, async (req, res, next) => {
   try {
     const schema = z.object({
